@@ -3,6 +3,9 @@
 .env
 *.env.local
 
+kaggle/local.json
+kaggle/.build/
+
 # Python
 __pycache__/
 *.py[cod]

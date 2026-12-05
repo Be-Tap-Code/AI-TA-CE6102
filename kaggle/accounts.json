@@ -1,0 +1,10 @@
+{
+  "accounts": {
+    "a1": {"key_file": ".kaggle/kaggle_ntphuc.json"},
+    "a2": {"key_file": ".kaggle/kaggle_truongphucnguyen.json"}
+  },
+  "services": {
+    "llm":   {"default_account": "a1", "max_hours": 6, "idle_minutes": 60},
+    "embed": {"default_account": "a2", "max_hours": 6, "idle_minutes": 60}
+  }
+}
