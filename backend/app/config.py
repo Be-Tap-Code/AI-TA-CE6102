@@ -1,0 +1,72 @@
+"""Settings (env prefix AITA_, read from backend/.env).
+
+Endpoint topics and the API key default to kaggle/local.json, which
+scripts/kaggle_ctl.py creates and also bakes into the Kaggle kernels, so the
+backend and the served models agree without copying secrets around.
+"""
+
+import json
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+ROOT_DIR = BACKEND_DIR.parent
+
+
+def _kaggle_local() -> dict:
+    path = ROOT_DIR / "kaggle" / "local.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="AITA_", env_file=BACKEND_DIR / ".env", extra="ignore")
+
+    # --- served models (Kaggle, see kaggle/) ---
+    llm_ntfy_topic: str = ""
+    embed_ntfy_topic: str = ""
+    judge_ntfy_topic: str = ""  # backup LLM on account 2; empty -> use llm
+    api_key: str = ""
+    llm_base_url: str = ""  # set to skip ntfy (e.g. a local vLLM/Ollama)
+    embed_base_url: str = ""
+    endpoint_ttl_seconds: int = 60
+    llm_model_name: str = "Qwen/Qwen3-8B"
+    llm_timeout_seconds: float = 180.0
+    llm_max_tokens: int = 1200
+    llm_temperature: float = 0.3
+    embed_model_name: str = "BAAI/bge-m3"
+    embed_timeout_seconds: float = 60.0
+    embed_batch_size: int = 32
+    embed_retries: int = 2
+
+    # --- storage ---
+    database_path: Path = BACKEND_DIR / "data" / "aita.db"
+    log_dir: Path = BACKEND_DIR / "data" / "logs"
+
+    # --- retrieval ---
+    rag_top_k: int = 6
+    rag_branch_depth: int = 40
+    rag_rerank_candidates: int = 20
+    rag_bm25_weight: float = 0.5
+    rag_rerank_min_score: float = 0.05
+    rag_chunk_chars: int = 900
+    rag_chunk_overlap: int = 120
+
+    # --- tutor ---
+    max_code_lines: int = 10
+    check_max_retries: int = 2
+    history_turns: int = 6
+
+    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+    def model_post_init(self, __context) -> None:  # noqa: D401
+        local = _kaggle_local()
+        prefix = local.get("ntfy_prefix", "")
+        if prefix:
+            self.llm_ntfy_topic = self.llm_ntfy_topic or f"{prefix}-llm"
+            self.embed_ntfy_topic = self.embed_ntfy_topic or f"{prefix}-embed"
+            self.judge_ntfy_topic = self.judge_ntfy_topic or f"{prefix}-llm-a2"
+        self.api_key = self.api_key or local.get("api_key", "")
+
+
+settings = Settings()

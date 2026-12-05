@@ -1,0 +1,42 @@
+Data description
+
+The competition dataset uses scene-paired images as the basic unit. Each data pair contains a visible-light image (RGB) and a thermal infrared image (Thermal IR) of the same solar module scene. Because the image resolution, viewing angle, and shooting range of the two modalities may differ, only scene-level associations are established, and pixel-level alignment is not guaranteed. Defect regions in each image are annotated separately according to the image’s own resolution and coordinate system.
+
+The data were mainly collected by National Yang Ming Chiao Tung University in areas around Tainan and at other solar photovoltaic sites for which legal authorization had been obtained. Aerial or on-site image acquisition was conducted by personnel with qualified operating credentials.
+
+Dataset Size: Approximately 2,000 scene-paired RGB and thermal infrared image sets are provided.
+Annotation Tool: Labelme is used for image annotation.
+Annotation Method: Polygons are used to mark normal solar module regions, defect locations, or abnormal modules. RGB and IR images are annotated separately using their respective coordinate systems.
+Main Classes: The classes include Normal, Crack, String Offline, and Hot Spot.
+Root Cause Annotations: In addition to defect type and location annotations, textual descriptions of possible causes or root causes are also provided to support the root cause analysis task using multimodal vision-language models (VLMs).
+Dataset Split: The dataset is divided into the Training set and Testing set. The Training set provides images, region annotations, and root cause text for participating teams to train their models; the Testing set provides only images to be predicted, does not disclose region annotations or reference root cause answers, and is used for competition evaluation.
+The data formats are described below.
+
+The organizer will provide different content according to the purpose of each dataset. The Training set provides images and complete annotation information for participating teams to train their models; the Testing set provides only images to be predicted and does not disclose region annotations or reference root cause answers.
+
+Training set
+The downloaded compressed training data file contains:
+
+Visible-Light Images RGB/*.jpg
+Visible-light (RGB) images of solar modules are provided.
+The image format is JPG.
+Each image has a unique image ID and scene ID.
+Thermal Infrared Images IR/*.jpg
+Thermal infrared (Thermal IR) images of solar modules are provided.
+The image format is JPG.
+RGB and IR images are associated based on the same scene or solar module.
+Because the resolution, viewing angle, and shooting range of the two modalities may differ, pixel-level alignment is not guaranteed.
+Annotation Files annotations/*.json
+RGB and IR images each have their own corresponding JSON annotation files.
+Each annotation file contains the image ID, scene ID, image dimensions, and region annotation information.
+Each region annotation contains an annotation ID, class, and polygon coordinates.
+Polygon coordinates are based on the resolution and coordinate system of the corresponding image and are not directly applied to the other image modality.
+If RGB and IR images can be confirmed to show the same region or abnormality, semantic associations may be established through a shared scene ID or annotation ID. If reliable correspondence cannot be established, they are treated as independent annotations.
+An abnormal region may be accompanied by one or more textual root cause descriptions to support the defect root cause analysis task. Normal regions do not include root cause descriptions.
+Testing set
+The Testing set contains:
+
+Visible-light images RGB/*.jpg.
+Thermal infrared images IR/*.jpg.
+Necessary identification information, such as image IDs, scene IDs, and modalities.
+The Testing set does not provide Ground Truth region annotations or reference root cause answers. Participating teams must generate and upload prediction results in the format specified by the organizer. The actual folder structure, file naming conventions, and JSON field definitions shall be subject to the documentation released by the organizer together with the dataset.

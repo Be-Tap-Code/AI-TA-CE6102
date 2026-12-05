@@ -1,0 +1,10 @@
+# Runs in the existing `mandarin-speech2text` conda env (Python 3.11),
+# which already has most of these at the same pins as StudyMate.
+fastapi==0.115.0
+uvicorn[standard]==0.32.0
+httpx==0.27.2
+pydantic-settings==2.6.0
+sqlalchemy==2.0.36
+numpy>=1.24
+pypdfium2>=4
+pytest>=8

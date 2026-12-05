@@ -24,8 +24,9 @@ import secrets
 import shutil
 import subprocess
 import sys
-import urllib.request
 from pathlib import Path
+
+import httpx  # certifi CA bundle; the env's urllib/openssl store has an expired root
 
 ROOT = Path(__file__).resolve().parents[1]
 KAGGLE_DIR = ROOT / "kaggle"
@@ -109,9 +110,9 @@ def build(service: str, account: str, ref: str, topic: str) -> Path:
 
 
 def ntfy_latest(topic: str) -> str | None:
-    with urllib.request.urlopen(f"https://ntfy.sh/{topic}/json?poll=1&since=24h", timeout=15) as resp:
-        lines = resp.read().decode("utf-8").splitlines()
-    messages = [json.loads(l).get("message", "") for l in lines if l.strip()]
+    resp = httpx.get(f"https://ntfy.sh/{topic}/json", params={"poll": 1, "since": "24h"}, timeout=15)
+    resp.raise_for_status()
+    messages = [json.loads(l).get("message", "") for l in resp.text.splitlines() if l.strip()]
     messages = [m for m in messages if m]
     return messages[-1] if messages else None
 
@@ -119,11 +120,10 @@ def ntfy_latest(topic: str) -> str | None:
 def health(service: str, url: str) -> str:
     key = local_config()["api_key"]
     path = "/v1/models" if service == "llm" else "/health"
-    req = urllib.request.Request(url + path, headers={"Authorization": f"Bearer {key}"})
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            return f"{resp.status} {resp.read()[:200].decode('utf-8', 'replace')}"
-    except Exception as exc:  # noqa: BLE001
+        resp = httpx.get(url + path, headers={"Authorization": f"Bearer {key}"}, timeout=20)
+        return f"{resp.status_code} {resp.text[:200]}"
+    except httpx.HTTPError as exc:
         return f"unreachable: {exc}"
 
 
@@ -157,9 +157,7 @@ def main() -> None:
         if url and url.startswith("http"):
             print(f"health: {health(args.service, url)}")
     elif args.command == "stop":
-        urllib.request.urlopen(
-            urllib.request.Request(f"https://ntfy.sh/{topic}-ctl", data=b"stop", method="POST"), timeout=15
-        ).read()
+        httpx.post(f"https://ntfy.sh/{topic}-ctl", content=b"stop", timeout=15).raise_for_status()
         print(f"stop sent to {ref}; the kernel exits within ~30s")
 
 

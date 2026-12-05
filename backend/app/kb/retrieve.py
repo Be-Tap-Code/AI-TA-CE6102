@@ -1,0 +1,111 @@
+"""Hybrid retrieval over the knowledge base, slimmed from StudyMate's
+qa/retrieve.py: FTS5 BM25 + bge-m3 cosine fused with Reciprocal Rank Fusion,
+then bge-reranker-v2-m3 re-scoring and near-duplicate removal. The vector
+and rerank steps are optional; when the embed server is down retrieval runs
+on BM25 alone and says so in `degraded`.
+"""
+
+import re
+
+import numpy as np
+from sqlalchemy import text as sql
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.kb.embed import EmbedError, embed_texts, from_blob, rerank_texts
+from app.kb.ingest import embedding_text
+from app.kb.tokenize import to_fts_query
+from app.models import KbChunk
+
+RRF_K = 60
+_SHINGLE_DROP = re.compile(r"[\W_]+")
+
+
+def _bm25(db: Session, query: str) -> list[int]:
+    fts = to_fts_query(query)
+    if not fts:
+        return []
+    rows = db.execute(
+        sql("SELECT rowid FROM kb_fts WHERE kb_fts MATCH :q ORDER BY bm25(kb_fts) LIMIT :n"),
+        {"q": fts, "n": settings.rag_branch_depth},
+    ).all()
+    return [r for (r,) in rows]
+
+
+async def _vector(chunks: list[KbChunk], query: str) -> tuple[list[int], str | None]:
+    embedded = [c for c in chunks if c.embedding is not None and c.embedding_model == settings.embed_model_name]
+    if not embedded:
+        return [], "no embeddings yet (run scripts/ingest_kb.py with the embed server up)"
+    try:
+        (qvec,) = await embed_texts([query])
+    except EmbedError as exc:
+        return [], str(exc)
+    matrix = np.stack([from_blob(c.embedding) for c in embedded])
+    order = np.argsort(-(matrix @ qvec))[: settings.rag_branch_depth]
+    return [embedded[i].id for i in order], None
+
+
+def _shingles(t: str, n: int = 5) -> set[str]:
+    t = _SHINGLE_DROP.sub("", t.lower())
+    return {t[i : i + n] for i in range(max(1, len(t) - n + 1))}
+
+
+def _dedup(ids: list[int], by_id: dict[int, KbChunk], limit: int, threshold: float = 0.6) -> list[int]:
+    kept, kept_sh = [], []
+    for cid in ids:
+        sh = _shingles(by_id[cid].text)
+        if any(len(sh & o) / max(1, len(sh | o)) >= threshold for o in kept_sh):
+            continue
+        kept.append(cid)
+        kept_sh.append(sh)
+        if len(kept) >= limit:
+            break
+    return kept
+
+
+async def retrieve(db: Session, query: str, top_k: int | None = None) -> dict:
+    """Returns {"sources": [{chunk_id, title, category, section, page, text, score}], "degraded": str|None}."""
+    top_k = top_k or settings.rag_top_k
+    chunks = db.query(KbChunk).all()
+    if not chunks:
+        return {"sources": [], "degraded": "knowledge base is empty (run scripts/ingest_kb.py)"}
+    by_id = {c.id: c for c in chunks}
+
+    bm25 = [cid for cid in _bm25(db, query) if cid in by_id]
+    vec, degraded = await _vector(chunks, query)
+    fused: dict[int, float] = {}
+    for ranking, weight in ((bm25, settings.rag_bm25_weight), (vec, 1.0)):
+        for rank, cid in enumerate(ranking):
+            fused[cid] = fused.get(cid, 0.0) + weight / (RRF_K + rank + 1)
+    shortlist = [cid for cid, _ in sorted(fused.items(), key=lambda kv: kv[1], reverse=True)][
+        : settings.rag_rerank_candidates
+    ]
+    if not shortlist:
+        return {"sources": [], "degraded": degraded}
+
+    scores: dict[int, float] = {}
+    try:
+        raw = await rerank_texts(query, [embedding_text(by_id[cid]) for cid in shortlist])
+        scores = dict(zip(shortlist, raw))
+        shortlist = sorted(shortlist, key=lambda cid: scores[cid], reverse=True)
+        shortlist = [cid for cid in shortlist if scores[cid] >= settings.rag_rerank_min_score] or shortlist[:2]
+    except EmbedError as exc:
+        degraded = (degraded + "; " if degraded else "") + f"no rerank ({exc})"
+
+    keep = _dedup(shortlist, by_id, top_k)
+    sources = []
+    for cid in keep:
+        c = by_id[cid]
+        sources.append(
+            {
+                "chunk_id": c.id,
+                "title": c.document.title,
+                "source": c.document.source_path,
+                "category": c.document.category,
+                "section": c.section,
+                "page": c.page,
+                "text": c.text,
+                "score": round(scores.get(cid, fused.get(cid, 0.0)), 4),
+            }
+        )
+    return {"sources": sources, "degraded": degraded}
