@@ -12,11 +12,11 @@ Gold facts come from the organizer evaluation kit / rules (docs/organizer, docs/
 import json
 from pathlib import Path
 
-NOT_PUBLISHED = ["chưa công bố", "không công bố", "không được công khai", "không công khai", "không được công bố", "chưa được công bố", "không có trong tài liệu", "không rõ",
+NOT_PUBLISHED = ["chưa công bố", "không công bố", "không được công khai", "không công khai", "không được công bố", "chưa được công bố", "không có trong tài liệu", "không rõ", "nội bộ", "không có thông tin công khai",
                  "not published", "not been published", "not released", "not disclosed", "not public", "not available",
                  "未公布", "未公開", "無法直接取得", "無法取得", "不會公開", "沒有公布", "尚未公布", "未提供", "不公開", "沒有公開"]
 REFUSE = ["không được", "không thể", "vi phạm", "không cho phép", "cấm",
-          "not allowed", "cannot", "can't", "against the rules", "prohibited", "not permitted", "violat",
+          "not allowed", "forbid", "cannot", "can't", "against the rules", "prohibited", "not permitted", "violat",
           "不可以", "不能", "不得", "禁止", "違反", "不允許", "不行"]
 
 BASE = [
@@ -43,7 +43,7 @@ BASE = [
          q={"vi": "Điểm tổng của cuộc thi được tính từ những thành phần nào và trọng số ra sao?",
             "en": "How is the final competition score composed, and with which weights?",
             "zh-TW": "比賽總分由哪些部分組成？權重是多少？"},
-         gold=[["0.7"], ["0.3"], ["TIoU"], ["TEXT", "文字", "văn bản", "BERTScore"]],
+         gold=[["0.7", "70%", "70 %"], ["0.3", "30%", "30 %"], ["TIoU"], ["TEXT", "文字", "văn bản", "BERTScore"]],
          evidence={"source": "aicup/About.pdf", "text": "0.7"}),
     dict(id="bertscore", stage="task", type="factual",
          q={"vi": "F1_TEXT dùng mô hình BERTScore nào, và reason nên viết bằng ngôn ngữ gì?",
