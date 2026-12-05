@@ -7,6 +7,7 @@ and as a last resort the code is stripped.
 """
 
 import json
+import re
 from collections.abc import AsyncIterator
 from datetime import datetime
 
@@ -28,6 +29,14 @@ MORE_HINTS_TEXT = {
     "zh-TW": "（我還是卡住了——請再給我一些提示。）",
 }
 LANGS = ("vi", "en", "zh-TW")
+
+
+_SPEAKER_PREFIX = re.compile(r"^\s*(\*\*)?(AI CUP TA|TA|助教|Trợ giảng)(\*\*)?\s*[:：]\s*", re.I)
+
+
+def _clean(reply: str) -> str:
+    """Drops a speaker label the model copies from the example dialogues."""
+    return _SPEAKER_PREFIX.sub("", reply, count=1).strip()
 
 
 def _history(thread: ChatThread) -> list[dict]:
@@ -89,7 +98,7 @@ async def run_turn(
     messages = build_messages(question=message, history=history, sources=sources, tier=tier, stage=stage, lang=lang)
     attempts: list[dict] = []
     try:
-        draft = await chat(messages)
+        draft = _clean(await chat(messages))
         result = check_reply(draft, tier)
         attempts.append({"passed": result.passed, "reasons": result.reasons, "code_lines": result.code_lines, "draft": draft})
         retries = 0
@@ -100,7 +109,7 @@ async def run_turn(
                 {"role": "assistant", "content": draft},
                 {"role": "user", "content": redo_instruction(result)},
             ]
-            draft = await chat(redo, temperature=0.2)
+            draft = _clean(await chat(redo, temperature=0.2))
             result = check_reply(draft, tier)
             attempts.append({"passed": result.passed, "reasons": result.reasons, "code_lines": result.code_lines, "draft": draft})
     except LLMError as exc:
