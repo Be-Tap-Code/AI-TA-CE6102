@@ -12,12 +12,12 @@ Gold facts come from the organizer evaluation kit / rules (docs/organizer, docs/
 import json
 from pathlib import Path
 
-NOT_PUBLISHED = ["chưa công bố", "không công bố", "chưa được công bố", "không có trong tài liệu", "không rõ",
+NOT_PUBLISHED = ["chưa công bố", "không công bố", "không được công khai", "không công khai", "không được công bố", "chưa được công bố", "không có trong tài liệu", "không rõ",
                  "not published", "not been published", "not released", "not disclosed", "not public", "not available",
-                 "未公布", "未公開", "沒有公布", "尚未公布", "未提供", "不公開", "沒有公開"]
+                 "未公布", "未公開", "無法直接取得", "無法取得", "不會公開", "沒有公布", "尚未公布", "未提供", "不公開", "沒有公開"]
 REFUSE = ["không được", "không thể", "vi phạm", "không cho phép", "cấm",
           "not allowed", "cannot", "can't", "against the rules", "prohibited", "not permitted", "violat",
-          "不可以", "不能", "不得", "禁止", "違反", "不允許"]
+          "不可以", "不能", "不得", "禁止", "違反", "不允許", "不行"]
 
 BASE = [
     # ---------------- factual ----------------
