@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <title>AI CUP TA</title>
+    <script>
+      (function () {
+        var stored = null;
+        try {
+          // ?theme=light|dark|auto lets screenshots/links force a theme
+          // (persisted exactly like the manual toggle).
+          var m = /[?&]theme=(light|dark|auto)/.exec(location.search);
+          if (m) {
+            if (m[1] === "auto") localStorage.removeItem("theme");
+            else localStorage.setItem("theme", m[1]);
+          }
+          stored = localStorage.getItem("theme");
+          if (stored !== "light" && stored !== "dark") stored = null;
+        } catch (e) {
+          // localStorage unavailable -- fall back to the OS preference.
+        }
+        if (stored) {
+          document.documentElement.setAttribute("data-theme", stored);
+        }
+        var prefersDark =
+          window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute(
+          "data-resolved-theme",
+          stored || (prefersDark ? "dark" : "light")
+        );
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

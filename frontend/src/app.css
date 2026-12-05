@@ -1,0 +1,46 @@
+/* Markdown inside assistant replies (no typography plugin: a small, token-based set). */
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p, .md ul, .md ol, .md pre, .md table, .md blockquote { margin: 0.6em 0; }
+.md ul { list-style: disc; padding-left: 1.3em; }
+.md ol { list-style: decimal; padding-left: 1.3em; }
+.md li + li { margin-top: 0.2em; }
+.md h1, .md h2, .md h3, .md h4 { font-weight: 600; margin: 0.9em 0 0.4em; }
+.md h1 { font-size: var(--text-title-2); }
+.md h2 { font-size: var(--text-headline); }
+.md h3, .md h4 { font-size: var(--text-body); }
+.md a { color: var(--color-accent-text); text-decoration: underline; }
+.md strong { font-weight: 600; }
+.md blockquote { border-left: 3px solid var(--color-separator-strong); padding-left: 0.8em; color: var(--color-label-2); }
+.md :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: var(--color-fill);
+  border-radius: 5px;
+  padding: 0.1em 0.35em;
+}
+.md pre {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  line-height: 1.55;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-separator);
+  border-radius: 10px;
+  padding: 0.8em 1em;
+  overflow-x: auto;
+}
+.md table { border-collapse: collapse; font-size: 0.92em; display: block; overflow-x: auto; }
+.md th, .md td { border: 1px solid var(--color-separator); padding: 0.35em 0.6em; text-align: left; }
+.md th { background: var(--color-surface-2); font-weight: 600; }
+
+/* highlight.js tokens, readable in both themes */
+.hljs-keyword, .hljs-built_in, .hljs-selector-tag { color: #ad3da4; }
+.hljs-string, .hljs-attr { color: #c41a16; }
+.hljs-number, .hljs-literal { color: #1c00cf; }
+.hljs-comment { color: #707f8c; font-style: italic; }
+.hljs-title, .hljs-function .hljs-title { color: #326d74; }
+[data-resolved-theme="dark"] .hljs-keyword, [data-resolved-theme="dark"] .hljs-built_in { color: #ff7ab2; }
+[data-resolved-theme="dark"] .hljs-string, [data-resolved-theme="dark"] .hljs-attr { color: #ff8170; }
+[data-resolved-theme="dark"] .hljs-number, [data-resolved-theme="dark"] .hljs-literal { color: #d9c97c; }
+[data-resolved-theme="dark"] .hljs-comment { color: #7f8c98; }
+[data-resolved-theme="dark"] .hljs-title { color: #67b7a4; }
