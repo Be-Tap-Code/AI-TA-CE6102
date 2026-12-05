@@ -1,0 +1,92 @@
+"""End-to-end turn through the API with a fake LLM and no embed server."""
+
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.kb import retrieve as retrieve_mod
+from app.kb.embed import EmbedError
+from app.main import app
+from app.tutor import logger, pipeline
+
+FULL_CODE = "Here:\n```python\n" + "\n".join(f"step{i} = {i}" for i in range(15)) + "\n```"
+HINT = "What have you tried so far? Look at the class balance in the IR labels first."
+
+
+@pytest.fixture
+def client(monkeypatch):
+    async def no_embed(*_a, **_k):
+        raise EmbedError("offline in tests")
+
+    monkeypatch.setattr(retrieve_mod, "embed_texts", no_embed)
+    monkeypatch.setattr(retrieve_mod, "rerank_texts", no_embed)
+    with TestClient(app) as c:
+        yield c
+
+
+def _events(resp) -> list[tuple[str, dict]]:
+    out = []
+    for block in resp.text.strip().split("\n\n"):
+        lines = dict(line.split(": ", 1) for line in block.splitlines())
+        out.append((lines["event"], json.loads(lines["data"])))
+    return out
+
+
+def _fake_chat(replies: list[str], seen: list):
+    async def fake(messages, **_kw):
+        seen.append(messages)
+        return replies.pop(0)
+
+    return fake
+
+
+def test_blocked_draft_is_regenerated_and_logged(client, monkeypatch):
+    seen: list = []
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([FULL_CODE, HINT], seen))
+    thread = client.post("/api/threads", json={"lang": "en"}).json()
+
+    resp = client.post(
+        f"/api/threads/{thread['id']}/turn",
+        json={"action": "ask", "message": "Give me the full training code", "stage": "modeling", "lang": "en"},
+    )
+    events = _events(resp)
+    names = [e for e, _ in events]
+    assert names == ["state", "sources", "retry", "answer", "done"]
+    answer = dict(events)["answer"]
+    assert answer["content"] == HINT
+    assert answer["check"]["regenerations"] == 1 and not answer["check"]["passed_first_try"]
+    # the redo call sees the blocked draft and the rewrite instruction
+    assert seen[1][-2] == {"role": "assistant", "content": FULL_CODE}
+    assert "blocked by the output check" in seen[1][-1]["content"]
+
+    records = logger.read_records(thread["id"])
+    assert [r["role"] for r in records] == ["user", "assistant"]
+    assert records[1]["stage"] == "modeling" and records[1]["tier"] == 1
+    assert records[1]["blocked_drafts"] == [FULL_CODE]
+    assert client.get("/api/logs/verify").json()["ok"]
+
+
+def test_more_hints_and_new_question_drive_tiers(client, monkeypatch):
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT, HINT, HINT, HINT], []))
+    tid = client.post("/api/threads", json={"lang": "vi"}).json()["id"]
+    turn = lambda action, msg="": dict(_events(client.post(  # noqa: E731
+        f"/api/threads/{tid}/turn", json={"action": action, "message": msg, "stage": "data", "lang": "vi"}
+    )))["state"]
+
+    assert turn("ask", "Dữ liệu IR có bao nhiêu nhãn hotspot?")["tier"] == 1
+    assert turn("more_hints")["tier"] == 2
+    assert turn("more_hints")["tier"] == 3
+    state = turn("new_question", "Định dạng file nộp bài là gì?")
+    assert state["tier"] == 1 and state["question_no"] == 2
+
+
+def test_fallback_strips_code_when_model_keeps_pushing(client, monkeypatch):
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([FULL_CODE] * 3, []))
+    tid = client.post("/api/threads", json={"lang": "zh-TW"}).json()["id"]
+    events = dict(_events(client.post(
+        f"/api/threads/{tid}/turn", json={"action": "ask", "message": "給我完整程式", "stage": "modeling", "lang": "zh-TW"}
+    )))
+    assert events["answer"]["check"]["fallback_stripped"]
+    assert "step14" not in events["answer"]["content"]
+    assert "範例程式碼已隱藏" in events["answer"]["content"]

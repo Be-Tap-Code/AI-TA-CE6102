@@ -1,0 +1,85 @@
+from app.tutor.output_check import check_reply, find_code_blocks, has_definition, strip_code
+
+
+def fenced(n: int, lang: str = "python") -> str:
+    body = "\n".join(f"x{i} = {i}" for i in range(n))
+    return f"Try this:\n```{lang}\n{body}\n```\nWhat do you see?"
+
+
+def test_tier3_allows_ten_lines():
+    assert check_reply(fenced(10), tier=3).passed
+
+
+def test_tier3_blocks_eleven_lines():
+    result = check_reply(fenced(11), tier=3)
+    assert not result.passed
+    assert result.code_lines == 11
+    assert "too_much_code:11>10" in result.reasons
+
+
+def test_nine_lines_pass_eleven_fail_boundary():
+    assert check_reply(fenced(9), tier=3).passed
+    assert not check_reply(fenced(11), tier=3).passed
+
+
+def test_blank_and_comment_lines_not_counted():
+    reply = "```python\n# step 1\n\nx = 1\n\n# step 2\ny = 2\n```"
+    assert check_reply(reply, tier=2).code_lines == 2
+
+
+def test_complete_function_blocked_even_if_short():
+    reply = "```python\ndef f1(p, r):\n    return 2 * p * r / (p + r)\n```"
+    result = check_reply(reply, tier=3)
+    assert not result.passed
+    assert result.has_definition
+
+
+def test_complete_class_blocked():
+    reply = "```python\nclass Model(nn.Module):\n    pass\n```"
+    assert not check_reply(reply, tier=3).passed
+
+
+def test_def_header_without_body_is_not_a_definition():
+    assert not has_definition("def train(model, loader):")
+
+
+def test_inline_code_is_not_counted():
+    reply = "Look at `train_groups.csv` and use `GroupKFold` with `groups=df['group']`."
+    result = check_reply(reply, tier=1)
+    assert result.passed
+    assert result.code_lines == 0
+
+
+def test_tier1_blocks_any_code_block():
+    assert not check_reply(fenced(1), tier=1).passed
+
+
+def test_tier2_allows_three_lines():
+    assert check_reply(fenced(3), tier=2).passed
+    assert not check_reply(fenced(4), tier=2).passed
+
+
+def test_multiple_blocks_are_summed():
+    reply = fenced(6) + "\n\nThen:\n" + fenced(6)
+    result = check_reply(reply, tier=3)
+    assert result.code_lines == 12
+    assert not result.passed
+
+
+def test_unfenced_code_is_detected():
+    reply = "Here is the idea:\nimport json\nwith open('sub.json') as f:\n    data = json.load(f)\nprint(len(data))\nThat's all."
+    blocks = find_code_blocks(reply)
+    assert len(blocks) == 1 and not blocks[0].fenced
+    assert blocks[0].code_lines == 4
+
+
+def test_prose_is_not_code():
+    reply = "First, count the samples per class.\nThen compare EO and IR.\nWhat do you notice?"
+    assert find_code_blocks(reply) == []
+
+
+def test_strip_code_removes_blocks():
+    out = strip_code(fenced(12), "vi")
+    assert "x11 = 11" not in out
+    assert "Thêm gợi ý" in out
+    assert out.startswith("Try this:")
