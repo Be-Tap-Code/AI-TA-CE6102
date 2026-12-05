@@ -77,33 +77,69 @@ def wait_http_ready(url: str, proc: subprocess.Popen, timeout_s: int, log_file: 
     raise RuntimeError(f"server not ready after {timeout_s}s:\n{tail}")
 
 
-def start_tunnel(port: int) -> str:
-    binary = f"{WORKDIR}/cloudflared"
-    if not os.path.exists(binary):
-        sh(f"wget -q -O {binary} https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x {binary}")
-    proc = subprocess.Popen(
-        [binary, "tunnel", "--url", f"http://127.0.0.1:{port}", "--no-autoupdate"],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-    )
-    pattern = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
-    url = None
-    deadline = time.time() + 120
-    while time.time() < deadline and url is None:
+TUNNEL: dict = {"proc": None, "port": None, "url": None}
+
+
+def _open(cmd: list[str], pattern: str, timeout_s: int = 90) -> tuple[str | None, subprocess.Popen, list[str]]:
+    """Starts a tunnel process and waits for its public URL in the output."""
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
+    regex, out, deadline = re.compile(pattern), [], time.time() + timeout_s
+    while time.time() < deadline:
         line = proc.stdout.readline()
         if not line:
             if proc.poll() is not None:
-                raise RuntimeError("cloudflared exited before giving a URL")
+                break
             continue
-        match = pattern.search(line)
+        out.append(line.rstrip())
+        match = regex.search(line)
         if match:
-            url = match.group(0)
-    if url is None:
-        raise RuntimeError("cloudflared did not print a tunnel URL in time")
-    # keep draining output so the pipe never blocks the tunnel
-    threading.Thread(target=lambda: [None for _ in proc.stdout], daemon=True).start()
-    # the hostname needs a few seconds to resolve publicly
-    time.sleep(8)
-    return url
+            # keep draining output so the pipe never blocks the tunnel
+            threading.Thread(target=lambda: [None for _ in proc.stdout], daemon=True).start()
+            return match.group(0), proc, out
+    proc.kill()
+    return None, proc, out
+
+
+def _cloudflared(port: int):
+    binary = f"{WORKDIR}/cloudflared"
+    if not os.path.exists(binary):
+        sh(f"wget -q -O {binary} https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x {binary}")
+    for attempt in range(3):
+        # http2 instead of QUIC: UDP 7844 may be blocked
+        url, proc, out = _open(
+            [binary, "tunnel", "--url", f"http://127.0.0.1:{port}", "--no-autoupdate", "--protocol", "http2"],
+            r"https://[a-z0-9-]+\.trycloudflare\.com",
+        )
+        if url:
+            return url, proc
+        log(f"cloudflared attempt {attempt + 1} failed:\n" + "\n".join(out[-12:]))
+        time.sleep(10 * (attempt + 1))
+    return None, None
+
+
+def _localhost_run(port: int):
+    """Fallback without any account: ssh reverse tunnel to localhost.run."""
+    if subprocess.run("which ssh", shell=True, capture_output=True).returncode != 0:
+        sh("apt-get -qq update && apt-get -qq install -y openssh-client")
+    url, proc, out = _open(
+        ["ssh", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "ServerAliveInterval=30",
+         "-o", "ExitOnForwardFailure=yes", "-R", f"80:127.0.0.1:{port}", "nokey@localhost.run"],
+        r"https://[a-z0-9-]+\.(lhr\.life|localhost\.run)",
+    )
+    if not url:
+        log("localhost.run failed:\n" + "\n".join(out[-12:]))
+    return url, proc
+
+
+def start_tunnel(port: int) -> str:
+    for opener in (_cloudflared, _localhost_run):
+        url, proc = opener(port)
+        if url:
+            TUNNEL.update(proc=proc, port=port, url=url)
+            log(f"tunnel up via {opener.__name__.strip('_')}: {url}")
+            time.sleep(8)  # the hostname needs a few seconds to resolve publicly
+            return url
+    raise RuntimeError("no tunnel could be opened (see the log above)")
 
 
 def serve_forever(public_url: str, server_alive, last_activity) -> None:
@@ -118,6 +154,11 @@ def serve_forever(public_url: str, server_alive, last_activity) -> None:
         now = time.time()
         if not server_alive():
             raise RuntimeError("server process died")
+        if TUNNEL["proc"] is not None and TUNNEL["proc"].poll() is not None:
+            log("tunnel died, reopening")
+            public_url = start_tunnel(TUNNEL["port"])
+            ntfy_publish(CONFIG["ntfy_topic"], public_url)
+            last_publish = now
         if ntfy_stop_requested(CONFIG["ctl_topic"]):
             log("stop requested via control topic")
             break
