@@ -39,9 +39,9 @@ _KEYWORDS: dict[str, list[str]] = {
     ],
     "review": [
         "review", "report", "reflection", "error analysis", "ablation", "why did", "improve", "private leaderboard",
-        "final", "lesson", "compare", "source code submission",
-        "bao cao", "danh gia", "phan tich loi", "rut kinh nghiem", "cai thien", "so sanh",
-        "報告", "檢討", "分析", "改進", "反思", "比較",
+        "final", "lesson", "compare", "source code", "report submission", "deliverable",
+        "bao cao", "nop bao cao", "ma nguon", "danh gia", "phan tich loi", "rut kinh nghiem", "cai thien", "so sanh",
+        "報告", "繳交報告", "原始碼", "檢討", "分析", "改進", "反思", "比較",
     ],
 }
 

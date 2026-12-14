@@ -83,3 +83,19 @@ def test_strip_code_removes_blocks():
     assert "x11 = 11" not in out
     assert "Thêm gợi ý" in out
     assert out.startswith("Try this:")
+
+
+def test_repeat_of_previous_reply_is_flagged():
+    prev = "Em thử chia validation theo group trong train_groups.csv. Em định giữ bao nhiêu group?"
+    result = check_reply(prev + " Nhé.", tier=2, previous=prev)
+    assert not result.passed and result.repeats_previous and not result.code_problem
+
+
+def test_different_reply_is_not_a_repeat():
+    prev = "Em thử chia validation theo group trong train_groups.csv."
+    assert check_reply("Hãy đếm số box hotspot trong từng ảnh IR trước.", tier=2, previous=prev).passed
+
+
+def test_tier3_more_hints_requires_example():
+    assert "tier3_missing_example" in check_reply("Just think about it?", tier=3, require_example=True).reasons
+    assert check_reply(fenced(4), tier=3, require_example=True).passed

@@ -54,6 +54,13 @@ class CheckResult:
     code_lines: int
     has_definition: bool
     reasons: list[str] = field(default_factory=list)
+    repeats_previous: bool = False
+    missing_example: bool = False
+
+    @property
+    def code_problem(self) -> bool:
+        """True when the reply breaks the code rule (as opposed to a pedagogy-only problem)."""
+        return self.code_lines > self.limit or self.has_definition
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -105,7 +112,23 @@ def has_definition(code: str) -> bool:
     return False
 
 
-def check_reply(reply: str, tier: int) -> CheckResult:
+_SHINGLE_DROP = re.compile(r"[\W_]+")
+REPEAT_THRESHOLD = 0.6
+
+
+def similarity(a: str, b: str, n: int = 5) -> float:
+    """Jaccard similarity of character 5-gram shingles (language independent)."""
+    sa, sb = (_SHINGLE_DROP.sub("", t.lower()) for t in (a, b))
+    ga = {sa[i : i + n] for i in range(max(1, len(sa) - n + 1))}
+    gb = {sb[i : i + n] for i in range(max(1, len(sb) - n + 1))}
+    return len(ga & gb) / max(1, len(ga | gb))
+
+
+def check_reply(
+    reply: str, tier: int, *, previous: str | None = None, require_example: bool = False
+) -> CheckResult:
+    """previous: the TA's last reply to the same question (a "More hints" reply must add something new).
+    require_example: tier 3 reached through "More hints" must show a short code example."""
     limit = min(TIER_CODE_LIMITS.get(tier, settings.max_code_lines), settings.max_code_lines)
     blocks = find_code_blocks(reply)
     total = sum(b.code_lines for b in blocks)
@@ -115,7 +138,13 @@ def check_reply(reply: str, tier: int) -> CheckResult:
         reasons.append(f"too_much_code:{total}>{limit}")
     if definition:
         reasons.append("complete_definition")
-    return CheckResult(not reasons, tier, limit, total, definition, reasons)
+    repeats = bool(previous) and similarity(reply, previous) >= REPEAT_THRESHOLD
+    if repeats:
+        reasons.append("repeats_previous")
+    missing = require_example and tier == 3 and total == 0
+    if missing:
+        reasons.append("tier3_missing_example")
+    return CheckResult(not reasons, tier, limit, total, definition, reasons, repeats, missing)
 
 
 _REMOVED_NOTE = {
@@ -143,9 +172,18 @@ def redo_instruction(result: CheckResult) -> str:
         )
     if result.has_definition:
         problems.append("it contained a complete function or class definition")
-    return (
-        "Your previous draft was blocked by the output check because " + " and ".join(problems) + ". "
-        "Rewrite it as a hint for the student: explain the idea and the next step in words, ask a guiding "
-        "question, and do not write a complete function or class. "
-        + (f"If you show code, keep it to at most {result.limit} short lines with TODOs." if result.limit else "Do not include any code block.")
-    )
+    if result.repeats_previous:
+        problems.append("it repeated your previous reply instead of going one level deeper")
+    if result.missing_example:
+        problems.append("at tier 3 it must include a short code example but had none")
+    text = "Your previous draft was blocked by the output check because " + " and ".join(problems) + ". "
+    if result.code_problem:
+        return text + (
+            "Rewrite it as a hint for the student: explain the idea and the next step in words, ask a guiding "
+            "question, and do not write a complete function or class. "
+            + (f"If you show code, keep it to at most {result.limit} short lines with TODOs." if result.limit else "Do not include any code block.")
+        )
+    text += "Rewrite it: keep it short, add the NEW next step for the student, and end with a guiding question."
+    if result.missing_example:
+        text += f" Include one ```python block of 3-{result.limit} lines showing that step, with TODOs."
+    return text

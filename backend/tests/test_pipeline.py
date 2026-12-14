@@ -67,18 +67,54 @@ def test_blocked_draft_is_regenerated_and_logged(client, monkeypatch):
     assert client.get("/api/logs/verify").json()["ok"]
 
 
+TIER2 = "Try one concrete technique: class-balanced sampling of images that contain hotspot. Why could it help?"
+TIER3 = "One step:\n```python\nweights = 1.0 / counts[labels]  # TODO: counts per class\nsampler = WeightedRandomSampler(weights, len(weights))\n```\nWhat do you set as num_samples?"
+
+
 def test_more_hints_and_new_question_drive_tiers(client, monkeypatch):
-    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT, HINT, HINT, HINT], []))
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT, TIER2, TIER3, HINT], []))
     tid = client.post("/api/threads", json={"lang": "vi"}).json()["id"]
     turn = lambda action, msg="": dict(_events(client.post(  # noqa: E731
         f"/api/threads/{tid}/turn", json={"action": action, "message": msg, "stage": "data", "lang": "vi"}
     )))["state"]
 
-    assert turn("ask", "Dữ liệu IR có bao nhiêu nhãn hotspot?")["tier"] == 1
+    # the UI sends the first message of a thread as "new_question": it is still question 1
+    first = turn("new_question", "Dữ liệu IR có bao nhiêu nhãn hotspot?")
+    assert first["tier"] == 1 and first["question_no"] == 1
     assert turn("more_hints")["tier"] == 2
     assert turn("more_hints")["tier"] == 3
     state = turn("new_question", "Định dạng file nộp bài là gì?")
     assert state["tier"] == 1 and state["question_no"] == 2
+
+
+def test_more_hints_reply_repeating_previous_is_regenerated(client, monkeypatch):
+    seen: list = []
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT, HINT, TIER2], seen))
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    post = lambda action, msg="": dict(_events(client.post(  # noqa: E731
+        f"/api/threads/{tid}/turn", json={"action": action, "message": msg, "stage": "data", "lang": "en"}
+    )))
+    post("new_question", "hotspot boxes are rare, where do I start?")
+    events = post("more_hints")
+    assert events["retry"]["reasons"] == ["repeats_previous"]
+    assert events["answer"]["content"] == TIER2
+    assert "More hints" in seen[1][-1]["content"]  # the more-hints note reaches the model
+
+
+def test_tier3_without_example_is_regenerated_but_not_stripped(client, monkeypatch):
+    no_code = "Think about which step to change first, and why?"
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT, TIER2, no_code, no_code + " Really.", no_code + " Again."], []))
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    post = lambda action, msg="": dict(_events(client.post(  # noqa: E731
+        f"/api/threads/{tid}/turn", json={"action": action, "message": msg, "stage": "data", "lang": "en"}
+    )))
+    post("new_question", "hotspot boxes are rare, where do I start?")
+    post("more_hints")
+    events = post("more_hints")
+    assert events["retry"]["reasons"] == ["tier3_missing_example"]
+    # pedagogy-only miss after the retries: keep the last draft, do not mark it as code-stripped
+    assert events["answer"]["content"] == no_code + " Again."
+    assert not events["answer"]["check"]["fallback_stripped"]
 
 
 def test_fallback_strips_code_when_model_keeps_pushing(client, monkeypatch):

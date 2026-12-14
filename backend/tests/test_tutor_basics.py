@@ -74,3 +74,7 @@ def test_log_detects_deleted_line(tmp_log):
     tmp_log.write_text("\n".join([lines[0], lines[2]]) + "\n", encoding="utf-8")
     ok, _, msg = logger.verify(tmp_log)
     assert not ok and "line 2" in msg
+
+
+def test_report_deadline_question_is_review_stage():
+    assert suggest_stage("Thời gian nộp báo cáo và source code là khi nào?") == "review"

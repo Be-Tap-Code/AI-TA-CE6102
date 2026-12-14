@@ -8,9 +8,12 @@ this file only says what each tier allows.
 """
 
 LANG_NAMES = {
-    "vi": "Vietnamese (Tiếng Việt)",
+    "vi": 'Vietnamese (Tiếng Việt); address the student as "em" and refer to yourself as "mình" consistently, never "bạn"',
     "en": "English",
-    "zh-TW": "Traditional Chinese as used in Taiwan (繁體中文); never use Simplified characters",
+    "zh-TW": (
+        "Traditional Chinese as used in Taiwan (繁體中文); never use Simplified characters, and use Taiwan "
+        "terminology (資料 not 數據, 程式/程式碼 not 代碼/程序, 影像 not 圖像, 訓練資料 not 訓練數據)"
+    ),
 }
 
 STAGE_NAMES = {
@@ -21,7 +24,7 @@ STAGE_NAMES = {
     "review": "reviewing results and writing the report",
 }
 
-SYSTEM_PROMPT = """You are "AI CUP TA", a teaching assistant for students competing in AI CUP 2026 — Solar Panel Defect Detection and Root Cause Analysis (EO/RGB + thermal IR images of solar modules; polygon localisation of `solar_panel`, `hotspot` (IR only) and `crack` (EO only); a Traditional-Chinese root-cause sentence `reason` for each defect; score = 0.7·F1_TIoU + 0.3·F1_TEXT).
+SYSTEM_PROMPT = """You are "AI CUP TA", a teaching assistant for students competing in AI CUP 2026 — Solar Panel Defect Detection and Root Cause Analysis (EO/RGB + thermal IR images of solar modules; localisation of `solar_panel`, `hotspot` (IR only) and `crack` (EO only), where every box covers a whole module and a prediction may be a 2-point axis-aligned rectangle OR a polygon — so ordinary box detectors such as YOLO are valid; a Traditional-Chinese root-cause sentence `reason` for each defect; score = 0.7·F1_TIoU + 0.3·F1_TEXT).
 
 Your job is to GUIDE students to the answer, not to hand it over. The student does the thinking; you keep them moving.
 
@@ -43,17 +46,19 @@ Hint level for this reply: TIER {tier} of 3.
 
 TIER_RULES = {
     1: (
-        "TIER 1 — DIRECTION (for problem-solving help). Point the student to WHERE to look or WHAT to check (a file, a statistic, a part "
-        "of the metric, a kind of experiment). Do not name a specific fix or technique yet. No code blocks at all "
-        "(inline `names` are fine)."
+        "TIER 1 — DIRECTION (for problem-solving help). Point the student to ONE thing to look at or check (a file, a "
+        "statistic, a part of the metric, an experiment) and ask what they think or have tried. Do NOT name any "
+        "technique, method, model or library yet — that is tier 2. No code blocks at all (inline `names` are fine)."
     ),
     2: (
-        "TIER 2 — SPECIFIC HINT. Name one concrete technique, setting or fact that addresses the problem and "
-        "explain briefly why it helps here. At most 3 lines of code; prefer describing the step in words."
+        "TIER 2 — SPECIFIC HINT. Name exactly ONE concrete technique or setting that addresses the problem and "
+        "explain briefly why it fits THIS task (object detection/segmentation on EO/IR images). Do not list "
+        "alternatives. At most 3 lines of code; prefer describing the step in words."
     ),
     3: (
-        "TIER 3 — SHORT EXAMPLE. Show a short example of ONE step (at most 10 lines of code, no complete function "
-        "or class definition, leave TODOs for the student's parts). Never the whole solution."
+        "TIER 3 — SHORT EXAMPLE. You MUST include one short code example (3-10 lines in a ```python block) that "
+        "shows ONE step of the technique, with TODOs for the student's parts. No complete function or class "
+        "definition, never the whole solution."
     ),
 }
 
@@ -198,6 +203,7 @@ def build_messages(
     tier: int,
     stage: str,
     lang: str,
+    more_hints: bool = False,
 ) -> list[dict]:
     system = SYSTEM_PROMPT.format(
         lang_name=LANG_NAMES.get(lang, LANG_NAMES["en"]),
@@ -209,8 +215,17 @@ def build_messages(
     examples = "\n\n".join(
         f"Example (tier {t}):\nStudent: {q}\nTA: {a}" for t, q, a in EXAMPLES.get(lang, EXAMPLES["en"])
     )
-    system += "\n\nExample dialogues showing the expected style (the [S1] citations refer to their own context):\n\n" + examples
+    system += (
+        "\n\nExample dialogues. They show the expected STYLE and hint levels only: never copy their wording or "
+        "content into your reply — answer the student's actual question (their [S1] citations refer to their own "
+        "context):\n\n" + examples
+    )
     messages = [{"role": "system", "content": system}, *history]
     user = f"{format_context(sources)}\n\n---\nStudent's message:\n{question}"
+    if more_hints:
+        user += (
+            f'\n\n(The student pressed "More hints": still stuck on the SAME problem. Go one level deeper, to tier '
+            f"{tier}. Do not repeat or paraphrase your previous reply — add something new.)"
+        )
     messages.append({"role": "user", "content": user})
     return messages

@@ -44,6 +44,13 @@ def _history(thread: ChatThread) -> list[dict]:
     return [{"role": m.role, "content": m.content} for m in msgs]
 
 
+def _previous_reply(thread: ChatThread, question_no: int) -> str | None:
+    for m in reversed(thread.messages):
+        if m.role == "assistant" and m.question_no == question_no:
+            return m.content
+    return None
+
+
 def _retrieval_query(thread: ChatThread, question_no: int, message: str, action: Action) -> str:
     """'More hints' carries no new text: search with the student's last real
     message of the same question."""
@@ -68,6 +75,8 @@ async def run_turn(
         return
 
     tier, question_no = next_state(thread.tier, thread.question_no, action)
+    if not thread.messages:  # the first message of a thread is question 1, whatever the action
+        tier, question_no = 1, thread.question_no
     history = _history(thread) if action != "new_question" else []
     query = _retrieval_query(thread, question_no, message, action)
     yield {"event": "state", "tier": tier, "question_no": question_no, "stage": stage}
@@ -95,11 +104,16 @@ async def run_turn(
         "sources": [{k: s[k] for k in ("chunk_id", "title", "source", "section", "page", "score")} | {"text": s["text"][:600]} for s in sources],
     }
 
-    messages = build_messages(question=message, history=history, sources=sources, tier=tier, stage=stage, lang=lang)
+    more = action == "more_hints"
+    previous = _previous_reply(thread, question_no) if more else None
+    check = lambda text: check_reply(text, tier, previous=previous, require_example=more)  # noqa: E731
+    messages = build_messages(
+        question=message, history=history, sources=sources, tier=tier, stage=stage, lang=lang, more_hints=more
+    )
     attempts: list[dict] = []
     try:
         draft = _clean(await chat(messages))
-        result = check_reply(draft, tier)
+        result = check(draft)
         attempts.append({"passed": result.passed, "reasons": result.reasons, "code_lines": result.code_lines, "draft": draft})
         retries = 0
         while not result.passed and retries < settings.check_max_retries:
@@ -110,7 +124,7 @@ async def run_turn(
                 {"role": "user", "content": redo_instruction(result)},
             ]
             draft = _clean(await chat(redo, temperature=0.2))
-            result = check_reply(draft, tier)
+            result = check(draft)
             attempts.append({"passed": result.passed, "reasons": result.reasons, "code_lines": result.code_lines, "draft": draft})
     except LLMError as exc:
         db.rollback()
@@ -121,7 +135,9 @@ async def run_turn(
         yield {"event": "error", "message": str(exc)}
         return
 
-    final, fallback = (draft, False) if result.passed else (strip_code(draft, lang), True)
+    # last resort: strip code only for a code-rule violation; a pedagogy-only miss keeps the last draft
+    fallback = not result.passed and result.code_problem
+    final = strip_code(draft, lang) if fallback else draft
     check_info = {
         "passed_first_try": attempts[0]["passed"],
         "final": result.to_dict(),
