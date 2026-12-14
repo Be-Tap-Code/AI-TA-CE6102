@@ -9,9 +9,17 @@ VENV = f"{WORKDIR}/vllm_env"
 LOG_FILE = f"{WORKDIR}/vllm_server.log"
 
 sh(f"{sys.executable} -m pip install -q uv")
-sh(f"uv venv {VENV} --python 3.11")
-# setuptools: uv venvs ship without it, but triton needs it
-sh(f"uv pip install -q --python {VENV}/bin/python setuptools wheel vllm==0.8.5 transformers==4.51.3")
+# /kaggle/working survives a session restart: reuse a complete venv, rebuild a broken one
+_ready = subprocess.run(
+    [f"{VENV}/bin/python", "-c", "import vllm, transformers; assert vllm.__version__ == '0.8.5'"],
+    capture_output=True,
+).returncode == 0 if os.path.exists(f"{VENV}/bin/python") else False
+if _ready:
+    log("reusing existing vLLM venv")
+else:
+    sh(f"uv venv {VENV} --python 3.11 --clear")
+    # setuptools: uv venvs ship without it, but triton needs it
+    sh(f"uv pip install -q --python {VENV}/bin/python setuptools wheel vllm==0.8.5 transformers==4.51.3")
 
 cleanup_previous_run(PORT, "vllm.entrypoints.openai.api_server")
 env = os.environ.copy()
