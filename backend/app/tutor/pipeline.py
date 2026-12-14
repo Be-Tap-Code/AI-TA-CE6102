@@ -16,9 +16,10 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.kb.retrieve import retrieve
-from app.llm import LLMError, chat
+from app.llm import LLMError, chat, last_reasoning
 from app.models import ChatMessage, ChatThread
 from app.tutor import logger
+from app.tutor.analyzer import analyze_turn
 from app.tutor.output_check import check_reply, redo_instruction, strip_code
 from app.tutor.prompts import build_messages
 from app.tutor.stage import STAGES
@@ -103,6 +104,13 @@ def _previous_reply(thread: ChatThread, question_no: int) -> str | None:
     return None
 
 
+def _last_student_message(thread: ChatThread) -> str | None:
+    for m in reversed(thread.messages):
+        if m.role == "user" and not m.content.startswith(("(", "（")):
+            return m.content
+    return None
+
+
 def _retrieval_query(thread: ChatThread, question_no: int, message: str, action: Action) -> str:
     """'More hints' carries no new text: search with the student's last real
     message of the same question."""
@@ -131,6 +139,7 @@ async def run_turn(
         tier, question_no = 1, thread.question_no
     history = _history(thread) if action != "new_question" else []
     greeted = any(m.role == "assistant" for m in thread.messages)  # greet only in the first reply
+    prev_student = _last_student_message(thread)  # before this turn is stored
     query = _retrieval_query(thread, question_no, message, action)
     yield {"event": "state", "tier": tier, "question_no": question_no, "stage": stage}
 
@@ -157,27 +166,38 @@ async def run_turn(
         "sources": [{k: s[k] for k in ("chunk_id", "title", "source", "section", "page", "score")} | {"text": s["text"][:600]} for s in sources],
     }
 
-    # External web context only when the student turned it on; otherwise suggest it when the
-    # AI CUP knowledge base has nothing relevant (best rerank score below the threshold).
-    web_sources: list[dict] = []
-    web_error = None
-    if web:
-        try:
-            web_sources = await websearch.web_search(query)
-        except websearch.WebSearchError as exc:
-            web_error = str(exc)
-            yield {"event": "web_error", "message": web_error}
-        yield {"event": "web_sources", "sources": web_sources}
+    # Turn analysis (LLM): kind of question, whether it needs the web, a web query, ...
+    # "More hints" has no text of its own, so the analyzer sees the original question.
+    analysis = await analyze_turn(query, prev_student, sources)
     best = retrieval.get("best_score")
-    check = lambda text: check_reply(  # noqa: E731
-        text, tier, previous=previous, require_example=more, require_web_cite=bool(web_sources)
-    )
     kb_lacks = (
         best is not None and best < settings.web_suggest_below
         and (retrieval.get("best_cosine") or 0.0) < settings.web_suggest_cosine_below
     )
-    # suggest when the KB has nothing relevant, or the student explicitly asks to look online
-    suggest_web = not web and websearch.available() and (kb_lacks or wants_web(message))
+    # LLM judgement first; an explicit "search online / latest news" request always counts
+    # (precise keywords), and without an analysis the KB-score signal stands in for the LLM.
+    needs_web = (analysis.needs_web if analysis else kb_lacks) or wants_web(message)
+    suggest_web = not web and websearch.available() and needs_web
+
+    # External web context only when the student turned it on.
+    web_sources: list[dict] = []
+    web_error = None
+    if web:
+        try:
+            web_sources = await websearch.web_search((analysis and analysis.web_query) or query)
+        except websearch.WebSearchError as exc:
+            web_error = str(exc)
+            yield {"event": "web_error", "message": web_error}
+        yield {"event": "web_sources", "sources": web_sources}
+    check = lambda text: check_reply(  # noqa: E731
+        text, tier, previous=previous, require_example=more, require_web_cite=bool(web_sources)
+    )
+
+    # Built-in reasoning (Qwen3 thinking) for problem-solving turns; facts/chitchat stay fast.
+    mode = settings.tutor_thinking
+    thinking = mode == "on" or (mode == "auto" and analysis is not None and analysis.kind == "solve")
+    if thinking:
+        yield {"event": "thinking"}
 
     more = action == "more_hints"
     previous = _previous_reply(thread, question_no) if more else None
@@ -187,7 +207,9 @@ async def run_turn(
     )
     attempts: list[dict] = []
     try:
-        draft = _clean(await chat(messages), greeted)
+        last_reasoning.set(None)
+        draft = _clean(await chat(messages, thinking=thinking), greeted)
+        reasoning = last_reasoning.get()
         result = check(draft)
         attempts.append({"passed": result.passed, "reasons": result.reasons, "code_lines": result.code_lines, "draft": draft})
         retries = 0
@@ -234,6 +256,8 @@ async def run_turn(
         "blocked_drafts": [a["draft"] for a in attempts if not a["passed"]],
         "web": web, "web_urls": [w["url"] for w in web_sources], "web_error": web_error,
         "kb_best_score": best, "suggested_web": suggest_web,
+        "analysis": analysis.to_dict() if analysis else None, "thinking": thinking,
+        "reasoning": (reasoning or "")[:4000] or None,  # model's hidden reasoning, never shown to the student
     })
     yield {
         "event": "answer", "message_id": assistant.id, "content": final, "check": check_info, "tier": tier,

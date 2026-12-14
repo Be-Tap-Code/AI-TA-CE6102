@@ -19,8 +19,12 @@ def client(monkeypatch):
     async def no_embed(*_a, **_k):
         raise EmbedError("offline in tests")
 
+    async def no_analysis(*_a, **_k):
+        return None  # analyzer unavailable -> rule-based fallbacks (tests below override it)
+
     monkeypatch.setattr(retrieve_mod, "embed_texts", no_embed)
     monkeypatch.setattr(retrieve_mod, "rerank_texts", no_embed)
+    monkeypatch.setattr(pipeline, "analyze_turn", no_analysis)
     with TestClient(app) as c:
         yield c
 
@@ -223,3 +227,82 @@ def test_suggests_web_when_student_asks_to_look_online(client, monkeypatch):
     second = dict(_turn(client, tid, action="ask", message="Ban tổ chức có update gì mới không? Lên mạng tìm giúp em."))
     assert second["answer"]["suggest_web"] is True
     assert second["answer"]["content"] == "Hỏi tiếp."  # later replies do not greet
+
+
+def _analysis(**kw):
+    from app.tutor.analyzer import TurnAnalysis
+
+    base = dict(kind="solve", needs_web=False, web_query="", same_problem=False, tried="")
+    return TurnAnalysis(**(base | kw))
+
+
+def test_solve_turn_uses_thinking_fact_turn_does_not(client, monkeypatch):
+    calls: list = []
+
+    async def fake_chat(messages, **kw):
+        calls.append(kw.get("thinking", False))
+        return HINT
+
+    kinds = iter(["solve", "fact"])
+
+    async def fake_analyze(*_a):
+        return _analysis(kind=next(kinds))
+
+    monkeypatch.setattr(pipeline, "chat", fake_chat)
+    monkeypatch.setattr(pipeline, "analyze_turn", fake_analyze)
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    solve = dict(_turn(client, tid, message="My loss does not go down, what should I check?"))
+    fact = dict(_turn(client, tid, message="When is the report deadline?"))
+    assert "thinking" in solve and "thinking" not in fact
+    assert calls == [True, False]
+    assert logger.read_records(tid)[1]["analysis"]["kind"] == "solve"
+
+
+def test_analyzer_needs_web_drives_suggestion_and_query(client, monkeypatch):
+    queries: list = []
+
+    async def fake_analyze(*_a):
+        return _analysis(kind="fact", needs_web=True, web_query="YOLOv8 box loss CIoU DFL")
+
+    async def fake_search(q):
+        queries.append(q)
+        return WEB
+
+    monkeypatch.setattr(pipeline, "analyze_turn", fake_analyze)
+    monkeypatch.setattr(pipeline.websearch, "available", lambda: True)
+    monkeypatch.setattr(pipeline.websearch, "web_search", fake_search)
+    monkeypatch.setattr(pipeline, "chat", _fake_chat(["A fact. Any question?", "Per [W1] it is CIoU. Verify it!"], []))
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    first = dict(_turn(client, tid, message="Which loss does YOLOv8 use for boxes?"))
+    assert first["answer"]["suggest_web"] is True and queries == []
+    dict(_turn(client, tid, action="ask", message="Which loss does YOLOv8 use for boxes?", web=True))
+    assert queries == ["YOLOv8 box loss CIoU DFL"]  # the analyzer's English query, not the raw message
+
+
+def test_analyzer_parses_and_sanitizes(monkeypatch):
+    import asyncio
+
+    from app.tutor import analyzer
+
+    async def fake_chat(messages, **kw):
+        assert kw["temperature"] == 0.0 and not kw.get("thinking")
+        return 'Sure: {"kind": "integrity", "needs_web": true, "web_query": "x", "same_problem": false, "tried": ""}'
+
+    monkeypatch.setattr(analyzer, "chat", fake_chat)
+    result = asyncio.run(analyzer.analyze_turn("Can I fix test polygons by hand?", None, []))
+    assert result.kind == "integrity" and result.needs_web is False and result.web_query == ""
+
+    async def broken(messages, **kw):
+        return "not json"
+
+    monkeypatch.setattr(analyzer, "chat", broken)
+    assert asyncio.run(analyzer.analyze_turn("hi", None, [])) is None
+
+
+def test_split_reasoning():
+    from app.llm import _split_reasoning
+
+    answer, reasoning, truncated = _split_reasoning({"content": "<think>plan the hint</think>\n\nTry X?"})
+    assert (answer, reasoning, truncated) == ("Try X?", "plan the hint", False)
+    assert _split_reasoning({"content": "<think>still thinking..."})[2] is True
+    assert _split_reasoning({"content": "Hi", "reasoning_content": "r"}) == ("Hi", "r", False)

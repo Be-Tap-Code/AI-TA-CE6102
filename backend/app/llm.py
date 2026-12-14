@@ -3,9 +3,15 @@
 Extracted from StudyMate's rewrite.py. Non-streaming on purpose: cloudflared
 quick tunnels do not carry SSE, and the tutor must check the whole reply
 before the student sees it anyway.
+
+Built-in reasoning: Qwen3 is a hybrid model; `thinking=True` turns on its
+<think> phase through the chat template (no server flag needed). The reasoning
+is split off here, kept in `last_reasoning` for logging, and never shown to the
+student. If the thinking phase runs out of tokens the call is retried without it.
 """
 
 import asyncio
+import contextvars
 import json
 import re
 
@@ -19,25 +25,25 @@ class LLMError(RuntimeError):
     pass
 
 
-_THINK_RE = re.compile(r"<think>.*?</think>", re.S)
+_THINK_RE = re.compile(r"<think>(.*?)</think>", re.S)
+# reasoning of the latest chat() call in this task (for the conversation log)
+last_reasoning: contextvars.ContextVar[str | None] = contextvars.ContextVar("last_reasoning", default=None)
 
 
-async def chat(
-    messages: list[dict],
-    *,
-    max_tokens: int | None = None,
-    temperature: float | None = None,
-    thinking: bool = False,
-    endpoint: EndpointResolver = llm_endpoint,
-) -> str:
-    payload = {
-        "model": settings.llm_model_name,
-        "messages": messages,
-        "max_tokens": max_tokens or settings.llm_max_tokens,
-        "temperature": settings.llm_temperature if temperature is None else temperature,
-        # Qwen3 thinks by default; the tutor wants direct, short replies.
-        "chat_template_kwargs": {"enable_thinking": thinking},
-    }
+def _split_reasoning(message: dict) -> tuple[str, str | None, bool]:
+    """-> (answer, reasoning, truncated). Handles both raw <think> text in `content`
+    and a server-side reasoning parser (`reasoning_content`)."""
+    content = message.get("content") or ""
+    reasoning = message.get("reasoning_content")
+    found = _THINK_RE.findall(content)
+    if found:
+        reasoning = "\n".join(found).strip()
+        content = _THINK_RE.sub("", content)
+    truncated = "<think>" in content  # opened but never closed: ran out of tokens while thinking
+    return content.strip(), reasoning, truncated
+
+
+async def _post(payload: dict, endpoint: EndpointResolver) -> dict:
     last_exc: Exception | None = None
     # Transport errors (incl. DNS 'getaddrinfo failed' right after a tunnel
     # restart) and tunnel 5xx are retried with backoff, re-reading the URL from ntfy.
@@ -53,8 +59,7 @@ async def chat(
                 continue
             if resp.status_code >= 400:
                 raise LLMError(f"LLM error {resp.status_code}: {resp.text[:300]}")
-            content = resp.json()["choices"][0]["message"]["content"] or ""
-            return _THINK_RE.sub("", content).strip()
+            return resp.json()["choices"][0]["message"]
         except (httpx.TransportError, httpx.TimeoutException) as exc:
             last_exc = exc
             if attempt + 1 < attempts:
@@ -64,6 +69,35 @@ async def chat(
         except (KeyError, IndexError, ValueError) as exc:
             raise LLMError(f"Bad LLM response: {exc}") from exc
     raise LLMError(f"LLM unreachable: {last_exc}")
+
+
+async def chat(
+    messages: list[dict],
+    *,
+    max_tokens: int | None = None,
+    temperature: float | None = None,
+    thinking: bool = False,
+    endpoint: EndpointResolver = llm_endpoint,
+) -> str:
+    answer_tokens = max_tokens or settings.llm_max_tokens
+    payload = {
+        "model": settings.llm_model_name,
+        "messages": messages,
+        "max_tokens": answer_tokens + (settings.thinking_budget_tokens if thinking else 0),
+        "chat_template_kwargs": {"enable_thinking": thinking},
+    }
+    if thinking:
+        # Qwen3 thinking-mode sampling (greedy decoding makes it loop)
+        payload |= {"temperature": 0.6 if temperature is None else max(temperature, 0.5), "top_p": 0.95, "top_k": 20}
+    else:
+        payload["temperature"] = settings.llm_temperature if temperature is None else temperature
+    message = await _post(payload, endpoint)
+    answer, reasoning, truncated = _split_reasoning(message)
+    if thinking and (truncated or not answer):
+        # the thinking phase used up the budget: answer without it rather than fail
+        return await chat(messages, max_tokens=max_tokens, temperature=temperature, thinking=False, endpoint=endpoint)
+    last_reasoning.set(reasoning)
+    return answer
 
 
 def parse_json_reply(raw: str) -> dict:

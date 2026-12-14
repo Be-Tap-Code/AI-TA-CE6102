@@ -45,6 +45,7 @@ const vi = {
   status: {
     retrieving: "Đang tìm trong tài liệu AI CUP…",
     searchingWeb: "Đang tìm trong tài liệu AI CUP và trên web…",
+    thinking: "Đang suy nghĩ kỹ để gợi ý cho em… (có thể mất 20–60 giây)",
     generating: "Đang soạn gợi ý…",
     retry: "Bản nháp có quá nhiều code — đang yêu cầu viết lại thành gợi ý…",
   },
@@ -107,6 +108,7 @@ const en = {
   status: {
     retrieving: "Searching the AI CUP documents…",
     searchingWeb: "Searching the AI CUP documents and the web…",
+    thinking: "Thinking it through… (may take 20–60 s)",
     generating: "Writing a hint…",
     retry: "The draft had too much code — asking for a hint instead…",
   },
@@ -164,6 +166,7 @@ const zhTW = {
   status: {
     retrieving: "正在搜尋 AI CUP 文件…",
     searchingWeb: "正在搜尋 AI CUP 文件與網路…",
+    thinking: "正在仔細思考…（可能需要 20–60 秒）",
     generating: "正在撰寫提示…",
     retry: "草稿程式碼太多——正在要求改寫成提示…",
   },

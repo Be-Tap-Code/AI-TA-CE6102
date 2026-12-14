@@ -101,6 +101,7 @@ export default function App() {
           setDegraded(data.degraded);
           setStatus(web ? "searchingWeb" : "generating");
         } else if (event === "web_sources") setStatus("generating");
+        else if (event === "thinking") setStatus("thinking");
         else if (event === "web_error") toast.error(`${t.webError}: ${data.message}`);
         else if (event === "retry") setStatus("retry");
         else if (event === "answer" && data.suggest_web) setWebSuggestion({ message: message || lastQuestion() });

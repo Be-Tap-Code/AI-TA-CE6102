@@ -63,6 +63,12 @@ class Settings(BaseSettings):
     # measured: KB-covered questions >= 0.55, general-ML questions <= 0.53)
     web_suggest_cosine_below: float = 0.54
 
+    # --- built-in reasoning (Qwen3 thinking) and turn analysis ---
+    # off | auto (think only for problem-solving turns, as classified by the analyzer) | on
+    tutor_thinking: str = "auto"
+    thinking_budget_tokens: int = 2500  # extra max_tokens for the <think> phase
+    analyzer_enabled: bool = True  # LLM classifies each turn (kind, needs_web, ...) before answering
+
     # --- tutor ---
     max_code_lines: int = 10
     check_max_retries: int = 2
