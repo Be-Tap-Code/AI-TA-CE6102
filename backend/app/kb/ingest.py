@@ -36,7 +36,6 @@ SOURCES: list[tuple[str, str, str]] = [
     ("docs/aicup/Forum.pdf", "Official forum Q&A", "faq"),
     ("docs/aicup/Teamup.pdf", "Team-up rules", "rules"),
     ("docs/aicup/AICUP2026_Registration_Rules.pdf", "Course: AI CUP registration and class grading", "course"),
-    ("docs/aita/AI_TA_Building_for_AICup_v2.pdf", "Course: AI TA Building brief", "course"),
 ]
 NOTES_DIR = ROOT_DIR / "backend" / "kb" / "notes"
 
