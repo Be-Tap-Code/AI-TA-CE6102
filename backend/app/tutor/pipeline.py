@@ -68,8 +68,57 @@ _GREETING = re.compile(
 _WEB_INTENT = re.compile(
     r"tim tren mang|len mang|tren mang|tim tren web|search (?:the )?web|search online|look (?:it )?up online|google"
     r"|tra cuu|cap nhat moi|update moi|co update|moi nhat|tin moi|latest|recent (?:news|update)|any update"
-    r"|上網|網路上|網上|搜尋|最新|更新"
+    r"|thong bao|\bannouncements?\b|\bnews\b"
+    r"|上網|網路上|網上|搜尋|最新|更新|公告"
 )
+_SHORT_REPLIES = {
+    "yes", "no", "ok", "okay", "sure", "yeah", "yep", "nope", "please", "go on", "continue",
+    "co", "em co", "vang", "da", "dạ", "khong", "em khong", "uh", "ừ", "u", "duoc", "duoc a", "em muon", "muon",
+    "好", "好的", "是", "是的", "對", "不", "不要", "要", "有", "不用", "可以",
+}
+WEB_CONTEXT = "AI CUP 2026 solar panel defect detection"
+_S_CITE = re.compile(r"\[S(\d+)\]")
+
+
+def is_short_reply(message: str) -> bool:
+    """A yes/no/ok-style answer to the TA's previous question (<= 4 words or a known short reply)."""
+    text = message.strip().strip("!！.。?？~ ")
+    if not text:
+        return False
+    folded = _fold(text)
+    if folded in _SHORT_REPLIES or text.lower() in _SHORT_REPLIES:
+        return True
+    if re.search(r"[\u4e00-\u9fff]", text):
+        return len(text) <= 4
+    return len(text.split()) <= 4
+
+
+def _sanitize_citations(reply: str, n_sources: int, n_web: int) -> tuple[str, list[str]]:
+    """Removes [S#]/[W#] markers that point to no provided source; returns (reply, removed markers)."""
+    removed: list[str] = []
+
+    def drop(limit: int):
+        def fn(m: re.Match) -> str:
+            if 0 < int(m.group(1)) <= limit:
+                return m.group(0)
+            removed.append(m.group(0))
+            return ""
+
+        return fn
+
+    out = _S_CITE.sub(drop(n_sources), reply)
+    out = _W_CITE.sub(drop(n_web), out)
+    if removed:
+        out = re.sub(r"[ \t]{2,}", " ", out)
+        out = re.sub(r"[ \t]+([.,;:!?。，；：！？])", r"\1", out)
+    return out, removed
+
+
+def _web_query(analysis_query: str | None, query: str) -> str:
+    """The analyzer's query, else the message with the competition context (never the raw message alone)."""
+    if analysis_query and analysis_query.strip():
+        return analysis_query.strip()
+    return f"{WEB_CONTEXT} {' '.join(query.split())[:120]}"
 
 
 def _fold(text: str) -> str:
@@ -111,6 +160,13 @@ def _last_student_message(thread: ChatThread) -> str | None:
     return None
 
 
+def _last_assistant_reply(thread: ChatThread) -> str | None:
+    for m in reversed(thread.messages):
+        if m.role == "assistant":
+            return m.content.split("\n\n---\n", 1)[0][:400]
+    return None
+
+
 def _retrieval_query(thread: ChatThread, question_no: int, message: str, action: Action) -> str:
     """'More hints' carries no new text: search with the student's last real
     message of the same question."""
@@ -140,7 +196,10 @@ async def run_turn(
     history = _history(thread) if action != "new_question" else []
     greeted = any(m.role == "assistant" for m in thread.messages)  # greet only in the first reply
     prev_student = _last_student_message(thread)  # before this turn is stored
+    prev_reply = _last_assistant_reply(thread)
     query = _retrieval_query(thread, question_no, message, action)
+    if action == "ask" and prev_student and prev_reply and is_short_reply(message):
+        query = f"{prev_student} {message}"  # a yes/no answers the TA's question: keep the topic
     yield {"event": "state", "tier": tier, "question_no": question_no, "stage": stage}
 
     user_msg = ChatMessage(
@@ -168,7 +227,7 @@ async def run_turn(
 
     # Turn analysis (LLM): kind of question, whether it needs the web, a web query, ...
     # "More hints" has no text of its own, so the analyzer sees the original question.
-    analysis = await analyze_turn(query, prev_student, sources)
+    analysis = await analyze_turn(query, prev_student, sources, web_requested=web, previous_reply=prev_reply)
     best = retrieval.get("best_score")
     kb_lacks = (
         best is not None and best < settings.web_suggest_below
@@ -184,7 +243,7 @@ async def run_turn(
     web_error = None
     if web:
         try:
-            web_sources = await websearch.web_search((analysis and analysis.web_query) or query)
+            web_sources = await websearch.web_search(_web_query(analysis and analysis.web_query, query))
         except websearch.WebSearchError as exc:
             web_error = str(exc)
             yield {"event": "web_error", "message": web_error}
@@ -234,7 +293,10 @@ async def run_turn(
 
     # last resort: strip code only for a code-rule violation; a pedagogy-only miss keeps the last draft
     fallback = not result.passed and result.code_problem
-    final = _with_web_footer(strip_code(draft, lang) if fallback else draft, web_sources, lang)
+    body, removed_citations = _sanitize_citations(
+        strip_code(draft, lang) if fallback else draft, len(sources), len(web_sources)
+    )
+    final = _with_web_footer(body, web_sources, lang)
     check_info = {
         "passed_first_try": attempts[0]["passed"],
         "final": result.to_dict(),
@@ -255,7 +317,7 @@ async def run_turn(
         "check": check_info,
         "blocked_drafts": [a["draft"] for a in attempts if not a["passed"]],
         "web": web, "web_urls": [w["url"] for w in web_sources], "web_error": web_error,
-        "kb_best_score": best, "suggested_web": suggest_web,
+        "removed_citations": removed_citations, "kb_best_score": best, "suggested_web": suggest_web,
         "analysis": analysis.to_dict() if analysis else None, "thinking": thinking,
         "reasoning": (reasoning or "")[:4000] or None,  # model's hidden reasoning, never shown to the student
     })

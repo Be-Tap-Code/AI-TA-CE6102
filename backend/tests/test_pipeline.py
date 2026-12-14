@@ -211,7 +211,12 @@ def test_greeting_stripped_after_first_reply(reply, expected):
         ("Hiện tại ban tổ chức có update gì mới chưa? TA có thể lên mạng tìm giúp em không?", True),
         ("Can you search the web for the latest YOLO release?", True),
         ("可以幫我上網查最新消息嗎？", True),
+        ("Ban tổ chức có thông báo gì mới không?", True),
+        ("Are there any announcements from the organizer?", True),
+        ("主辦單位有什麼公告嗎？", True),
+        ("Any news about the deadline?", True),
         ("F1_TIoU được tính như thế nào?", False),
+        ("Làm sao chia validation set cho hợp lý?", False),
     ],
 )
 def test_web_intent(msg, expected):
@@ -245,7 +250,7 @@ def test_solve_turn_uses_thinking_fact_turn_does_not(client, monkeypatch):
 
     kinds = iter(["solve", "fact"])
 
-    async def fake_analyze(*_a):
+    async def fake_analyze(*_a, **_k):
         return _analysis(kind=next(kinds))
 
     monkeypatch.setattr(pipeline, "chat", fake_chat)
@@ -261,7 +266,7 @@ def test_solve_turn_uses_thinking_fact_turn_does_not(client, monkeypatch):
 def test_analyzer_needs_web_drives_suggestion_and_query(client, monkeypatch):
     queries: list = []
 
-    async def fake_analyze(*_a):
+    async def fake_analyze(*_a, **_k):
         return _analysis(kind="fact", needs_web=True, web_query="YOLOv8 box loss CIoU DFL")
 
     async def fake_search(q):
@@ -306,3 +311,103 @@ def test_split_reasoning():
     assert (answer, reasoning, truncated) == ("Try X?", "plan the hint", False)
     assert _split_reasoning({"content": "<think>still thinking..."})[2] is True
     assert _split_reasoning({"content": "Hi", "reasoning_content": "r"}) == ("Hi", "r", False)
+
+
+@pytest.mark.parametrize(
+    "reply,ns,nw,out,removed",
+    [
+        ("Theo [W1] và [S1].", 1, 0, "Theo và [S1].", ["[W1]"]),
+        ("Xem [S3], [S1] và [W2].", 2, 2, "Xem, [S1] và [W2].", ["[S3]"]),
+        ("Không có nguồn nào.", 0, 0, "Không có nguồn nào.", []),
+        ("Bad [S0] [W0].", 3, 3, "Bad.", ["[S0]", "[W0]"]),
+    ],
+)
+def test_sanitize_citations(reply, ns, nw, out, removed):
+    assert pipeline._sanitize_citations(reply, ns, nw) == (out, removed)
+
+
+@pytest.mark.parametrize(
+    "msg,expected",
+    [("Em có", True), ("vâng", True), ("好", True), ("是的", True), ("sure", True), ("OK!", True),
+     ("yes please do", True), ("YOLOv8 dùng hàm loss gì cho bounding box?", False)],
+)
+def test_is_short_reply(msg, expected):
+    assert pipeline.is_short_reply(msg) is expected
+
+
+def test_web_query_fallback_keeps_competition_context():
+    assert pipeline._web_query("", "Ban tổ chức có thông báo gì mới không?").startswith("AI CUP 2026")
+    assert pipeline._web_query(None, "x").startswith("AI CUP 2026")
+    assert pipeline._web_query("YOLOv8 box loss", "x") == "YOLOv8 box loss"
+
+
+def test_web_search_without_analysis_query_is_contextualized(client, monkeypatch):
+    queries: list = []
+
+    async def fake_search(q):
+        queries.append(q)
+        return WEB
+
+    monkeypatch.setattr(pipeline.websearch, "web_search", fake_search)
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT], []))
+    tid = client.post("/api/threads", json={"lang": "vi"}).json()["id"]
+    _turn(client, tid, message="Ban tổ chức có thông báo gì mới không?", web=True)
+    assert queries and queries[0].startswith("AI CUP 2026") and "Ban tổ chức" in queries[0]
+
+
+def test_hallucinated_citations_removed_and_logged(client, monkeypatch):
+    monkeypatch.setattr(pipeline, "chat", _fake_chat(["Theo [W1] và [S7] thì cứ thử. Em thấy sao?"], []))
+    tid = client.post("/api/threads", json={"lang": "vi"}).json()["id"]
+    events = dict(_turn(client, tid, message="Câu hỏi bất kỳ"))
+    assert "[W1]" not in events["answer"]["content"] and "[S7]" not in events["answer"]["content"]
+    assert logger.read_records(tid)[-1]["removed_citations"] == ["[S7]", "[W1]"]
+
+
+def test_short_reply_continues_previous_question(client, monkeypatch):
+    seen_args: list = []
+
+    async def fake_analyze(*a, **k):
+        seen_args.append((a, k))
+        return _analysis(kind="fact")
+
+    queried: list = []
+
+    async def fake_retrieve(db, query):
+        queried.append(query)
+        return {"sources": [], "degraded": None, "best_score": 0.9}
+
+    async def fake_search(q):
+        return WEB
+
+    monkeypatch.setattr(pipeline.websearch, "web_search", fake_search)
+    monkeypatch.setattr(pipeline, "analyze_turn", fake_analyze)
+    monkeypatch.setattr(pipeline, "retrieve", fake_retrieve)
+    monkeypatch.setattr(pipeline, "chat", _fake_chat(["Papers [W1]? Muốn biết thêm về model không?", HINT], []))
+    tid = client.post("/api/threads", json={"lang": "vi"}).json()["id"]
+    _turn(client, tid, message="Các paper về solar panel dùng gì?", web=True)
+    _turn(client, tid, action="ask", message="Em có")
+    assert queried[1] == "Các paper về solar panel dùng gì? Em có"
+    (a, k) = seen_args[1]
+    assert a[0] == queried[1] and k["web_requested"] is False
+    assert k["previous_reply"].startswith("Papers [W1]?")
+    assert seen_args[0][1]["web_requested"] is True and seen_args[0][1]["previous_reply"] is None
+    assert logger.read_records(tid)[2]["content"] == "Em có"  # stored message unchanged
+
+
+def test_analyzer_web_requested_forces_query_and_gets_previous_reply(monkeypatch):
+    import asyncio
+
+    from app.tutor import analyzer
+
+    prompts: list = []
+
+    async def fake_chat(messages, **kw):
+        prompts.append(messages[0]["content"])
+        return '{"kind": "fact", "needs_web": false, "web_query": "AI CUP 2026 solar panel defect detection announcements", "same_problem": true, "tried": ""}'
+
+    monkeypatch.setattr(analyzer, "chat", fake_chat)
+    r = asyncio.run(analyzer.analyze_turn("tin moi?", "prev q", [], web_requested=True, previous_reply="TA said BERTScore stuff"))
+    assert r.needs_web is False and r.web_query.startswith("AI CUP 2026")
+    assert "MUST be a non-empty" in prompts[0] and "TA said BERTScore stuff" in prompts[0]
+    r = asyncio.run(analyzer.analyze_turn("tin moi?", None, [], web_requested=False))
+    assert r.web_query == "" and "MUST be a non-empty" not in prompts[1]

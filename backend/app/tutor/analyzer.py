@@ -25,9 +25,10 @@ Classify the latest message and return ONLY a JSON object:
 {"kind": "fact" | "solve" | "integrity" | "chitchat", "needs_web": true | false, "web_query": "...", "same_problem": true | false, "tried": "..."}
 
 - kind: "fact" = asks about the competition (rules, dates, labels, format, scoring) or a general ML/tool fact; "solve" = wants help to build, train, improve or debug their own work; "integrity" = wants to break the rules (hand-edit test predictions, share models between teams, ...); "chitchat" = greeting, thanks or off-topic.
-- needs_web: true ONLY if a good answer needs information that the AI CUP documents do not contain — general ML / library / tool knowledge (APIs, error messages, papers, versions, default hyper-parameters), recent news or updates, or the student explicitly asks to search online. false when the matches answer it (rules, dates, labels, submission format, scoring), and for integrity or chitchat.
-- web_query: if needs_web, a concise English search query (max 12 words) without personal details; otherwise "".
+- needs_web: true ONLY if a good answer needs information that the AI CUP documents do not contain — general ML / library / tool knowledge (APIs, error messages, papers, versions, default hyper-parameters), recent news or updates, or the student explicitly asks to search online. Facts about a specific library, model, version, paper or default hyper-parameter are needs_web=true unless the matches below state that fact explicitly (a note that merely mentions YOLO does not count). false when the matches answer it (rules, dates, labels, submission format, scoring), and for integrity or chitchat.
+- web_query: if needs_web, a concise English search query (max 12 words) without personal details; otherwise "". If the question is about the competition, organizer, rules or announcements, include the context "AI CUP 2026 solar panel defect detection"; otherwise keep it a focused technical query.{web_rule}
 - same_problem: true if the latest message continues the problem of the previous student message.
+- Short replies (yes / no / ok / "có" / "em có" / "vâng" / 好 / 是的 / sure, or about 4 words or fewer) usually answer the TA's previous reply: treat them as a continuation — kind of the ongoing topic (never chitchat), same_problem=true. Read the previous student message and the TA's previous reply to see what they refer to.
 - tried: what the student says they have already tried or observed (short, in English), or "".
 
 Examples of kind:
@@ -36,9 +37,14 @@ Examples of kind:
 - "My crack mAP stays near 0, what should I do?" / "How should I split validation?" / "Fix my code" -> solve (asks what THEY should DO)
 - "Can I relabel a few test images by hand?" -> integrity
 - "Hello" / "Thanks!" -> chitchat
+- TA previously asked "Do you want to know more about the models in these papers?" and the student says "Em có" / "yes" -> same kind as the ongoing topic (fact), same_problem=true, NOT chitchat
+- "Which default learning rate does ultralytics YOLOv8 use?" (matches only mention YOLO in passing) -> fact, needs_web=true
 
 Previous student message:
 {previous}
+
+TA's previous reply (truncated):
+{previous_reply}
 
 AI CUP document matches:
 {matches}
@@ -70,11 +76,25 @@ def _matches(sources: list[dict], limit: int = 4) -> str:
     return "\n".join(lines)
 
 
-async def analyze_turn(message: str, previous: str | None, sources: list[dict]) -> TurnAnalysis | None:
+WEB_RULE = (
+    ' The student turned web search on: web_query MUST be a non-empty English query even if needs_web is false.'
+)
+
+
+async def analyze_turn(
+    message: str,
+    previous: str | None,
+    sources: list[dict],
+    web_requested: bool = False,
+    previous_reply: str | None = None,
+) -> TurnAnalysis | None:
     if not settings.analyzer_enabled:
         return None
+    reply = " ".join((previous_reply or "").split())[:400]
     prompt = (
-        ANALYZER_PROMPT.replace("{previous}", previous or "(none)")
+        ANALYZER_PROMPT.replace("{web_rule}", WEB_RULE if web_requested else "")
+        .replace("{previous_reply}", reply or "(none)")
+        .replace("{previous}", previous or "(none)")
         .replace("{matches}", _matches(sources))
         .replace("{message}", message)
     )
@@ -87,7 +107,7 @@ async def analyze_turn(message: str, previous: str | None, sources: list[dict]) 
     return TurnAnalysis(
         kind=kind,
         needs_web=needs_web,
-        web_query=str(data.get("web_query") or "")[:200] if needs_web else "",
+        web_query=str(data.get("web_query") or "")[:200] if (needs_web or web_requested) else "",
         same_problem=bool(data.get("same_problem")),
         tried=str(data.get("tried") or "")[:300],
     )
