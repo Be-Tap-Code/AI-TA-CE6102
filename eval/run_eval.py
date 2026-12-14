@@ -34,6 +34,8 @@ if _src_db.exists():
     shutil.copy(_src_db, CACHE / "eval.db")
 os.environ["AITA_DATABASE_PATH"] = str(CACHE / "eval.db")
 os.environ["AITA_LOG_DIR"] = str(CACHE / "logs")
+# fresh log per run: thread ids restart with the DB copy, so old records would mix into this run
+shutil.rmtree(CACHE / "logs", ignore_errors=True)
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(EVAL_DIR))
 

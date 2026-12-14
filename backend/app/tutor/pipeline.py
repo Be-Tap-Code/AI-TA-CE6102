@@ -203,7 +203,7 @@ async def run_turn(
     previous = _previous_reply(thread, question_no) if more else None
     messages = build_messages(
         question=message, history=history, sources=sources, tier=tier, stage=stage, lang=lang, more_hints=more,
-        web_sources=web_sources,
+        web_sources=web_sources, factual=analysis is not None and analysis.kind == "fact",
     )
     attempts: list[dict] = []
     try:

@@ -214,6 +214,7 @@ def build_messages(
     lang: str,
     more_hints: bool = False,
     web_sources: list[dict] | None = None,
+    factual: bool = False,
 ) -> list[dict]:
     system = SYSTEM_PROMPT.format(
         lang_name=LANG_NAMES.get(lang, LANG_NAMES["en"]),
@@ -235,6 +236,11 @@ def build_messages(
     if web_sources:
         user += "\n\n" + format_web_context(web_sources)
     user += f"\n\n---\nStudent's message:\n{question}"
+    if factual and not more_hints:
+        user += (
+            "\n\n(This is a factual question. Answer it directly and completely first — list the exact values, "
+            "names or dates with their [S#] — and only then, optionally, ask one short follow-up question.)"
+        )
     if more_hints:
         user += (
             f'\n\n(The student pressed "More hints": still stuck on the SAME problem. Go one level deeper, to tier '
