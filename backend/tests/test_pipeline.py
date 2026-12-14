@@ -184,3 +184,42 @@ def test_web_error_still_answers_from_kb(client, monkeypatch):
     events = dict(_turn(client, tid, message="Câu hỏi bất kỳ", web=True))
     assert "quota" in events["web_error"]["message"]
     assert events["answer"]["content"] == HINT
+
+
+@pytest.mark.parametrize(
+    "reply,expected",
+    [
+        ("Chào em! Mình sẽ hướng dẫn em.", "Mình sẽ hướng dẫn em."),
+        ("Xin chào em, em đã thử gì rồi?", "Em đã thử gì rồi?"),
+        ("Hi there! What did you try?", "What did you try?"),
+        ("你好！你試過什麼？", "你試過什麼？"),
+        ("Chào mừng em đến với cuộc thi.", "Chào mừng em đến với cuộc thi."),  # not a bare greeting
+    ],
+)
+def test_greeting_stripped_after_first_reply(reply, expected):
+    assert pipeline._clean(reply, strip_greeting=True) == expected
+    assert pipeline._clean(reply, strip_greeting=False) == reply
+
+
+@pytest.mark.parametrize(
+    "msg,expected",
+    [
+        ("Hiện tại ban tổ chức có update gì mới chưa? TA có thể lên mạng tìm giúp em không?", True),
+        ("Can you search the web for the latest YOLO release?", True),
+        ("可以幫我上網查最新消息嗎？", True),
+        ("F1_TIoU được tính như thế nào?", False),
+    ],
+)
+def test_web_intent(msg, expected):
+    assert pipeline.wants_web(msg) is expected
+
+
+def test_suggests_web_when_student_asks_to_look_online(client, monkeypatch):
+    monkeypatch.setattr(pipeline.websearch, "available", lambda: True)
+    monkeypatch.setattr(pipeline, "chat", _fake_chat(["Chào em! Bật công tắc Web nhé.", "Chào em! Hỏi tiếp."], []))
+    tid = client.post("/api/threads", json={"lang": "vi"}).json()["id"]
+    first = dict(_turn(client, tid, message="Xin chào, cuộc thi này nói về gì?"))
+    assert first["answer"]["content"].startswith("Chào em!")  # first reply may greet
+    second = dict(_turn(client, tid, action="ask", message="Ban tổ chức có update gì mới không? Lên mạng tìm giúp em."))
+    assert second["answer"]["suggest_web"] is True
+    assert second["answer"]["content"] == "Hỏi tiếp."  # later replies do not greet

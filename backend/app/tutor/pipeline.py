@@ -8,6 +8,7 @@ and as a last resort the code is stripped.
 
 import json
 import re
+import unicodedata
 from collections.abc import AsyncIterator
 from datetime import datetime
 
@@ -58,9 +59,36 @@ def _with_web_footer(reply: str, web_sources: list[dict], lang: str) -> str:
 _SPEAKER_PREFIX = re.compile(r"^\s*(\*\*)?(AI CUP TA|TA|助教|Trợ giảng)(\*\*)?\s*[:：]\s*", re.I)
 
 
-def _clean(reply: str) -> str:
-    """Drops a speaker label the model copies from the example dialogues."""
-    return _SPEAKER_PREFIX.sub("", reply, count=1).strip()
+_GREETING = re.compile(
+    r"^\s*(?:(?:xin\s+)?chào(?:\s+(?:em|bạn|các em))?|hi|hello|hey|你好|您好|嗨|哈囉)(?:\s+(?:there|again))?\s*[!！,，.。~]+\s*",
+    re.I,
+)
+# Student asks to look something up online / for the latest news (diacritics folded, lower-case).
+_WEB_INTENT = re.compile(
+    r"tim tren mang|len mang|tren mang|tim tren web|search (?:the )?web|search online|look (?:it )?up online|google"
+    r"|tra cuu|cap nhat moi|update moi|co update|moi nhat|tin moi|latest|recent (?:news|update)|any update"
+    r"|上網|網路上|網上|搜尋|最新|更新"
+)
+
+
+def _fold(text: str) -> str:
+    decomposed = unicodedata.normalize("NFD", text.lower().replace("đ", "d"))
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def wants_web(message: str) -> bool:
+    return bool(_WEB_INTENT.search(_fold(message)))
+
+
+def _clean(reply: str, strip_greeting: bool = False) -> str:
+    """Drops a speaker label the model copies from the example dialogues, and a
+    leading greeting after the first reply of a conversation (Qwen greets every turn)."""
+    reply = _SPEAKER_PREFIX.sub("", reply, count=1).strip()
+    if strip_greeting:
+        stripped = _GREETING.sub("", reply, count=1).strip()
+        if stripped:
+            reply = stripped[0].upper() + stripped[1:]
+    return reply
 
 
 def _history(thread: ChatThread) -> list[dict]:
@@ -102,6 +130,7 @@ async def run_turn(
     if not thread.messages:  # the first message of a thread is question 1, whatever the action
         tier, question_no = 1, thread.question_no
     history = _history(thread) if action != "new_question" else []
+    greeted = any(m.role == "assistant" for m in thread.messages)  # greet only in the first reply
     query = _retrieval_query(thread, question_no, message, action)
     yield {"event": "state", "tier": tier, "question_no": question_no, "stage": stage}
 
@@ -143,10 +172,12 @@ async def run_turn(
     check = lambda text: check_reply(  # noqa: E731
         text, tier, previous=previous, require_example=more, require_web_cite=bool(web_sources)
     )
-    suggest_web = (
-        not web and websearch.available() and best is not None and best < settings.web_suggest_below
+    kb_lacks = (
+        best is not None and best < settings.web_suggest_below
         and (retrieval.get("best_cosine") or 0.0) < settings.web_suggest_cosine_below
     )
+    # suggest when the KB has nothing relevant, or the student explicitly asks to look online
+    suggest_web = not web and websearch.available() and (kb_lacks or wants_web(message))
 
     more = action == "more_hints"
     previous = _previous_reply(thread, question_no) if more else None
@@ -156,7 +187,7 @@ async def run_turn(
     )
     attempts: list[dict] = []
     try:
-        draft = _clean(await chat(messages))
+        draft = _clean(await chat(messages), greeted)
         result = check(draft)
         attempts.append({"passed": result.passed, "reasons": result.reasons, "code_lines": result.code_lines, "draft": draft})
         retries = 0
@@ -167,7 +198,7 @@ async def run_turn(
                 {"role": "assistant", "content": draft},
                 {"role": "user", "content": redo_instruction(result)},
             ]
-            draft = _clean(await chat(redo, temperature=0.2))
+            draft = _clean(await chat(redo, temperature=0.2), greeted)
             result = check(draft)
             attempts.append({"passed": result.passed, "reasons": result.reasons, "code_lines": result.code_lines, "draft": draft})
     except LLMError as exc:
