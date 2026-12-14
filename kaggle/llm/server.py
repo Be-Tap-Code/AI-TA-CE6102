@@ -13,6 +13,7 @@ sh(f"uv venv {VENV} --python 3.11")
 # setuptools: uv venvs ship without it, but triton needs it
 sh(f"uv pip install -q --python {VENV}/bin/python setuptools wheel vllm==0.8.5 transformers==4.51.3")
 
+cleanup_previous_run(PORT, "vllm.entrypoints.openai.api_server")
 env = os.environ.copy()
 env.update({"USE_TF": "0", "USE_FLAX": "0", "TRANSFORMERS_NO_ADVISORY_WARNINGS": "1"})
 log_handle = open(LOG_FILE, "w")
@@ -53,8 +54,8 @@ def last_activity() -> float:
     return _activity["t"]
 
 
-url = start_tunnel(PORT)
 try:
+    url = start_tunnel(PORT)
     serve_forever(url, lambda: vllm.poll() is None, last_activity)
 finally:
     vllm.terminate()

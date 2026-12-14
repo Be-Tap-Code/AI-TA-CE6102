@@ -62,19 +62,51 @@ def ntfy_stop_requested(topic: str) -> bool:
     return False
 
 
+def _port_in_use(port: int) -> bool:
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def cleanup_previous_run(port: int, process_pattern: str) -> None:
+    """Re-running the notebook in the same interactive session leaves the
+    previous server (and tunnel) alive: it keeps the port -- and for vLLM the
+    GPU memory -- so the new server cannot start. Kill them first."""
+    for pattern in (process_pattern, "cloudflared tunnel", "nokey@localhost.run"):
+        subprocess.run(["pkill", "-f", pattern], capture_output=True)
+    deadline = time.time() + 60
+    while _port_in_use(port) and time.time() < deadline:
+        time.sleep(2)
+    if _port_in_use(port):
+        raise RuntimeError(f"port {port} is still in use; restart the session (Run > Restart) and run again")
+    time.sleep(5)  # let the driver release GPU memory of killed processes
+    log(f"port {port} free, previous run cleaned up")
+
+
+def _tail(log_file: str | None) -> str:
+    return open(log_file).read()[-4000:] if log_file and os.path.exists(log_file) else ""
+
+
 def wait_http_ready(url: str, proc: subprocess.Popen, timeout_s: int, log_file: str | None = None) -> None:
     deadline = time.time() + timeout_s
     while time.time() < deadline:
         if proc.poll() is not None:
-            tail = open(log_file).read()[-4000:] if log_file and os.path.exists(log_file) else ""
-            raise RuntimeError(f"server exited early (code {proc.returncode}):\n{tail}")
+            raise RuntimeError(f"server exited early (code {proc.returncode}):\n{_tail(log_file)}")
         try:
             http_get(url, timeout=3)
-            return
         except Exception:  # noqa: BLE001
             time.sleep(5)
-    tail = open(log_file).read()[-4000:] if log_file and os.path.exists(log_file) else ""
-    raise RuntimeError(f"server not ready after {timeout_s}s:\n{tail}")
+            if log_file and int(time.time() - deadline + timeout_s) % 60 < 5:
+                last = [l for l in _tail(log_file).splitlines() if l.strip()][-1:]
+                log(f"still starting... {last[0][:160] if last else ''}")
+            continue
+        # a stale server on the same port would also answer: make sure OUR process is the one alive
+        time.sleep(3)
+        if proc.poll() is not None:
+            raise RuntimeError(f"server exited right after start (port already in use?):\n{_tail(log_file)}")
+        return
+    raise RuntimeError(f"server not ready after {timeout_s}s:\n{_tail(log_file)}")
 
 
 TUNNEL: dict = {"proc": None, "port": None, "url": None}

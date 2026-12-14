@@ -108,6 +108,7 @@ with open(f"{WORKDIR}/embed_server.py", "w") as f:
     f.write(SERVER_CODE)
 
 LOG_FILE = f"{WORKDIR}/embed_server.log"
+cleanup_previous_run(PORT, "uvicorn embed_server:app")
 env = os.environ.copy()
 env.update({"AITA_API_KEY": CONFIG["api_key"], "USE_TF": "0", "USE_FLAX": "0"})
 server = subprocess.Popen(
@@ -125,8 +126,8 @@ def last_activity() -> float:
         return 0.0
 
 
-url = start_tunnel(PORT)
 try:
+    url = start_tunnel(PORT)
     serve_forever(url, lambda: server.poll() is None, last_activity)
 finally:
     server.terminate()
