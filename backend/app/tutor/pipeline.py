@@ -190,7 +190,7 @@ async def run_turn(
             yield {"event": "web_error", "message": web_error}
         yield {"event": "web_sources", "sources": web_sources}
     check = lambda text: check_reply(  # noqa: E731
-        text, tier, previous=previous, require_example=more, require_web_cite=bool(web_sources)
+        text, tier, previous=previous, require_example=more, require_web_cite=bool(web_sources), lang=lang,
     )
 
     # Built-in reasoning (Qwen3 thinking) for problem-solving turns; facts/chitchat stay fast.

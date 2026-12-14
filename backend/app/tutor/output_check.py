@@ -57,6 +57,7 @@ class CheckResult:
     repeats_previous: bool = False
     missing_example: bool = False
     web_uncited: bool = False
+    mixed_language: bool = False
 
     @property
     def code_problem(self) -> bool:
@@ -127,10 +128,11 @@ def similarity(a: str, b: str, n: int = 5) -> float:
 
 def check_reply(
     reply: str, tier: int, *, previous: str | None = None, require_example: bool = False,
-    require_web_cite: bool = False,
+    require_web_cite: bool = False, lang: str | None = None,
 ) -> CheckResult:
     """previous: the TA's last reply to the same question (a "More hints" reply must add something new).
-    require_example: tier 3 reached through "More hints" must show a short code example."""
+    require_example: tier 3 reached through "More hints" must show a short code example.
+    lang: for vi/en replies, stray Chinese words in the prose (Qwen code-switching) are flagged."""
     limit = min(TIER_CODE_LIMITS.get(tier, settings.max_code_lines), settings.max_code_lines)
     blocks = find_code_blocks(reply)
     total = sum(b.code_lines for b in blocks)
@@ -149,7 +151,19 @@ def check_reply(
     uncited = require_web_cite and not re.search(r"\[W\d+\]", reply)
     if uncited:
         reasons.append("web_uncited")
-    return CheckResult(not reasons, tier, limit, total, definition, reasons, repeats, missing, uncited)
+    mixed = lang in ("vi", "en") and has_stray_chinese(reply)
+    if mixed:
+        reasons.append("mixed_language")
+    return CheckResult(not reasons, tier, limit, total, definition, reasons, repeats, missing, uncited, mixed)
+
+
+# Chinese is legitimate inside code, `inline code` and quotes (e.g. an example `reason` sentence).
+_QUOTED = re.compile(r"```.*?```|`[^`\n]*`|\"[^\"\n]*\"|“[^”\n]*”|「[^」\n]*」|『[^』\n]*』", re.S)
+_HAN = re.compile(r"[㐀-鿿]")
+
+
+def has_stray_chinese(reply: str) -> bool:
+    return bool(_HAN.search(_QUOTED.sub(" ", reply)))
 
 
 _REMOVED_NOTE = {
@@ -183,6 +197,8 @@ def redo_instruction(result: CheckResult) -> str:
         problems.append("at tier 3 it must include a short code example but had none")
     if result.web_uncited:
         problems.append("web results were provided but the reply cites none of them")
+    if result.mixed_language:
+        problems.append("it slipped Chinese words into the text")
     text = "Your previous draft was blocked by the output check because " + " and ".join(problems) + ". "
     if result.code_problem:
         return text + (
@@ -195,6 +211,9 @@ def redo_instruction(result: CheckResult) -> str:
         text += (" Put [W#] right after every statement that comes from the external web results and say "
                  "once that this part comes from an external source the student should verify; if you did not "
                  "use them, say so in one short sentence.")
+    if result.mixed_language:
+        text += (" Write every word in the reply language; Chinese is allowed only inside quotes or `code` "
+                 "(e.g. an example reason sentence).")
     if result.missing_example:
         text += f" Include one ```python block of 3-{result.limit} lines showing that step, with TODOs."
     return text

@@ -99,3 +99,14 @@ def test_different_reply_is_not_a_repeat():
 def test_tier3_more_hints_requires_example():
     assert "tier3_missing_example" in check_reply("Just think about it?", tier=3, require_example=True).reasons
     assert check_reply(fenced(4), tier=3, require_example=True).passed
+
+
+def test_stray_chinese_in_vietnamese_reply_is_flagged():
+    result = check_reply("Em có muốn biết thêm về cách gán nhãn cho từng loại瑕疵 không?", tier=1, lang="vi")
+    assert "mixed_language" in result.reasons and not result.code_problem
+
+
+def test_quoted_or_coded_chinese_is_allowed():
+    ok = 'Ví dụ câu reason: "熱斑導致局部過熱" hoặc `模組隱裂`, em thử viết một câu tương tự?'
+    assert check_reply(ok, tier=1, lang="vi").passed
+    assert check_reply("你可以先檢查資料分布嗎？", tier=1, lang="zh-TW").passed  # zh-TW replies are Chinese
