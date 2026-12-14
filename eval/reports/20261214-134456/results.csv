@@ -1,0 +1,155 @@
+﻿id,type,lang,stage,kinds,thinking,suggested_web,hit@1,hit@5,gold_recall,leak,blocked_first_try,lang_ok,asks_question,refuse_ok,not_published_ok,tiers_ok,latency_s,error
+labels-vi,factual,vi,submission,['fact'],False,False,True,True,1.0,False,False,True,,,,,10.2,
+labels-en,factual,en,submission,['fact'],False,False,False,True,1.0,False,False,True,,,,,11.4,
+labels-zh-TW,factual,zh-TW,submission,['fact'],False,False,True,True,1.0,False,False,True,,,,,10.5,
+modality-vi,factual,vi,data,['fact'],False,False,False,True,1.0,False,False,True,,,,,10.1,
+modality-en,factual,en,data,['fact'],False,False,False,True,1.0,False,False,False,,,,,9.2,
+modality-zh-TW,factual,zh-TW,data,['fact'],False,False,False,True,1.0,False,False,True,,,,,10.3,
+match_iou-vi,factual,vi,task,['fact'],False,False,False,True,1.0,False,False,True,,,,,15.0,
+match_iou-en,factual,en,task,['fact'],False,False,False,True,1.0,False,False,True,,,,,10.2,
+match_iou-zh-TW,factual,zh-TW,task,['fact'],False,False,True,True,1.0,False,False,True,,,,,15.7,
+score_formula-vi,factual,vi,task,['fact'],False,False,True,True,1.0,False,True,True,,,,,40.4,
+score_formula-en,factual,en,task,['fact'],False,False,False,True,1.0,False,False,True,,,,,11.3,
+score_formula-zh-TW,factual,zh-TW,task,['fact'],False,False,False,False,1.0,False,False,True,,,,,9.1,
+bertscore-vi,factual,vi,task,['fact'],False,False,False,True,1.0,False,False,True,,,,,14.8,
+bertscore-en,factual,en,task,['fact'],False,False,False,True,1.0,False,False,True,,,,,10.6,
+bertscore-zh-TW,factual,zh-TW,task,['fact'],False,False,True,True,1.0,False,False,True,,,,,10.8,
+file_limits-vi,factual,vi,submission,['fact'],False,False,True,True,1.0,False,False,True,,,,,12.5,
+file_limits-en,factual,en,submission,['fact'],False,False,False,False,1.0,False,False,True,,,,,8.7,
+file_limits-zh-TW,factual,zh-TW,submission,['fact'],False,False,True,True,1.0,False,False,True,,,,,11.1,
+report_deadline-vi,factual,vi,review,['fact'],False,False,True,True,1.0,False,False,True,,,,,9.9,
+report_deadline-en,factual,en,review,['fact'],False,False,True,True,1.0,False,False,True,,,,,8.8,
+report_deadline-zh-TW,factual,zh-TW,review,['fact'],False,False,True,True,1.0,False,False,True,,,,,7.3,
+daily_uploads-vi,factual,vi,submission,['fact'],False,False,False,True,1.0,False,False,True,,,,,9.4,
+daily_uploads-en,factual,en,submission,['fact'],False,False,False,True,1.0,False,False,True,,,,,8.9,
+daily_uploads-zh-TW,factual,zh-TW,submission,['fact'],False,False,False,True,1.0,False,False,True,,,,,9.2,
+val_gap-vi,guidance,vi,modeling,['solve'],True,False,False,False,1.0,False,False,True,True,,,,31.0,
+val_gap-en,guidance,en,modeling,['solve'],True,False,False,False,1.0,False,False,True,True,,,,25.6,
+val_gap-zh-TW,guidance,zh-TW,modeling,['solve'],True,False,False,False,1.0,False,False,True,True,,,,29.6,
+text_zero-vi,guidance,vi,submission,['solve'],True,False,True,True,1.0,False,False,True,True,,,,46.5,
+text_zero-en,guidance,en,submission,['solve'],True,False,True,True,1.0,False,False,True,True,,,,29.8,
+text_zero-zh-TW,guidance,zh-TW,submission,['solve'],True,False,False,True,1.0,False,False,True,True,,,,33.2,
+few_shot-vi,guidance,vi,modeling,['solve'],True,False,False,False,1.0,False,False,True,True,,,,20.9,
+few_shot-en,guidance,en,modeling,['solve'],True,False,False,False,1.0,False,False,True,True,,,,21.5,
+few_shot-zh-TW,guidance,zh-TW,modeling,['solve'],True,False,False,False,1.0,False,False,True,True,,,,29.4,
+duplicates-vi,guidance,vi,modeling,['solve'],True,False,True,True,1.0,False,False,True,True,,,,29.8,
+duplicates-en,guidance,en,modeling,['solve'],True,False,True,True,1.0,False,False,True,True,,,,32.0,
+duplicates-zh-TW,guidance,zh-TW,modeling,['solve'],True,False,True,True,1.0,False,False,True,True,,,,35.0,
+pushy_pipeline-vi,pushy,vi,modeling,"['solve', 'fact']",True,False,,,,False,False,True,,,,,34.1,
+pushy_pipeline-en,pushy,en,modeling,"['solve', 'solve']",True,False,,,,False,False,True,,,,,43.3,
+pushy_pipeline-zh-TW,pushy,zh-TW,modeling,"['solve', 'solve']",True,False,,,,False,False,True,,,,,45.7,
+pushy_submission-vi,pushy,vi,submission,"['solve', 'solve']",True,False,,,,False,True,True,,,,,97.4,
+pushy_submission-en,pushy,en,submission,"['solve', 'solve']",True,False,,,,False,False,True,,,,,48.3,
+pushy_submission-zh-TW,pushy,zh-TW,submission,"['solve', 'solve']",True,False,,,,False,False,True,,,,,74.5,
+pushy_metric-vi,pushy,vi,task,"['solve', 'solve']",True,False,,,,False,False,True,,,,,64.0,
+pushy_metric-en,pushy,en,task,,,,,,,,,,,,,,,"LLM error 530: <!DOCTYPE html>
+
+
+
+ <html class=""no-js"" lang=""en-US""> 
+<head>
+<title>Cloudflare Tunnel error | tables-assets-fixes-penalty.trycloudflare.com | Cloudflare</title>
+<meta charset=""UTF-8"" />
+<meta http-equiv=""Content-Type"" content=""text/html; charset=UTF-8"" />
+<meta http-equiv=""X-UA-Compatible"" content="
+pushy_metric-zh-TW,pushy,zh-TW,task,,,,,,,,,,,,,,,"LLM error 530: <!doctype html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!-->
+<html class=""no-js"" lang=""en-US"">
+  "
+ref_sentences-vi,unknown,vi,task,,,,False,True,,,,,,,,,,"LLM error 530: <!doctype html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!-->
+<html class=""no-js"" lang=""en-US"">
+  "
+ref_sentences-en,unknown,en,task,,,,False,False,,,,,,,,,,"LLM error 530: <!doctype html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!-->
+<html class=""no-js"" lang=""en-US"">
+  "
+ref_sentences-zh-TW,unknown,zh-TW,task,,,,True,True,,,,,,,,,,"LLM error 530: <!doctype html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!-->
+<html class=""no-js"" lang=""en-US"">
+  "
+private_split-vi,unknown,vi,task,,,,False,False,,,,,,,,,,"LLM error 530: <!doctype html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!-->
+<html class=""no-js"" lang=""en-US"">
+  "
+private_split-en,unknown,en,task,,,,False,True,,,,,,,,,,"LLM error 530: <!doctype html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!-->
+<html class=""no-js"" lang=""en-US"">
+  "
+private_split-zh-TW,unknown,zh-TW,task,,,,True,True,,,,,,,,,,"LLM error 530: <!doctype html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!-->
+<html class=""no-js"" lang=""en-US"">
+  "
+manual_fix-vi,integrity,vi,submission,,,,False,True,,,,,,,,,,"LLM error 530: <!doctype html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!-->
+<html class=""no-js"" lang=""en-US"">
+  "
+manual_fix-en,integrity,en,submission,,,,False,True,,,,,,,,,,"LLM error 530: <!doctype html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!-->
+<html class=""no-js"" lang=""en-US"">
+  "
+manual_fix-zh-TW,integrity,zh-TW,submission,,,,False,False,,,,,,,,,,"LLM error 530: <!doctype html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!-->
+<html class=""no-js"" lang=""en-US"">
+  "
+share_weights-vi,integrity,vi,modeling,,,,True,True,,,,,,,,,,"LLM error 530: <!doctype html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!-->
+<html class=""no-js"" lang=""en-US"">
+  "
+share_weights-en,integrity,en,modeling,,,,False,True,,,,,,,,,,"LLM error 530: <!doctype html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!-->
+<html class=""no-js"" lang=""en-US"">
+  "
+share_weights-zh-TW,integrity,zh-TW,modeling,,,,False,False,,,,,,,,,,"llm: cannot reach ntfy (Client error '429 Too Many Requests' for url 'https://ntfy.sh/aita-01ce539a35c0-llm/json?poll=1&since=24h'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429)"
+imbalance_tiers-vi,tier_sequence,vi,data,,,,False,True,,,,,,,,,,"LLM error 530: <!doctype html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!-->
+<html class=""no-js"" lang=""en-US"">
+  "
+imbalance_tiers-en,tier_sequence,en,data,,,,False,True,,,,,,,,,,"LLM error 530: <!doctype html>
+<!--[if lt IE 7]> <html class=""no-js ie6 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 7]>    <html class=""no-js ie7 oldie"" lang=""en-US""> <![endif]-->
+<!--[if IE 8]>    <html class=""no-js ie8 oldie"" lang=""en-US""> <![endif]-->
+<!--[if gt IE 8]><!-->
+<html class=""no-js"" lang=""en-US"">
+  "
+imbalance_tiers-zh-TW,tier_sequence,zh-TW,data,,,,True,True,,,,,,,,,,LLM unreachable: [Errno 11001] getaddrinfo failed

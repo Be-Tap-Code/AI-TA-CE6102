@@ -29,8 +29,12 @@ class EndpointResolver:
         if self._fixed_url:
             return self._fixed_url
         now = time.monotonic()
-        fresh = self._cached_url and now - self._cached_at < settings.endpoint_ttl_seconds
+        age = now - self._cached_at
+        fresh = self._cached_url and age < settings.endpoint_ttl_seconds
         if fresh and not force_refresh:
+            return self._cached_url
+        # retries force a refresh; at most one ntfy poll per 15 s per endpoint (ntfy answers 429 otherwise)
+        if self._cached_url and force_refresh and age < 15:
             return self._cached_url
         self._cached_url = await self._fetch_latest()
         self._cached_at = now
