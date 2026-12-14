@@ -35,18 +35,24 @@ WEB_FOOTER = {
     "en": "**External sources** (web, unofficial — please open the links and verify them yourself):",
     "zh-TW": "**外部來源**（網路資料，非官方——請自行點開連結查證）：",
 }
+WEB_FOOTER_UNUSED = {
+    "vi": "**Kết quả web đã cung cấp cho TA** (nguồn bên ngoài, không chính thức — em hãy tự mở link kiểm tra lại):",
+    "en": "**Web results given to the TA** (external, unofficial — please open the links and verify them yourself):",
+    "zh-TW": "**提供給助教的網路結果**（外部、非官方來源——請自行點開連結查證）：",
+}
 _W_CITE = re.compile(r"\[W(\d+)\]")
 
 
 def _with_web_footer(reply: str, web_sources: list[dict], lang: str) -> str:
-    """Appends the links of the external sources the reply cites (all of them if it cites none),
-    so a web-based answer always shows where it came from."""
+    """Appends the links of the external sources the reply cites, or, if it cites none, all results
+    under a "not used directly" heading, so a web-based turn always shows where things came from."""
     if not web_sources:
         return reply
     cited = sorted({int(n) for n in _W_CITE.findall(reply) if 0 < int(n) <= len(web_sources)})
     picked = cited or list(range(1, len(web_sources) + 1))
+    heading = (WEB_FOOTER if cited else WEB_FOOTER_UNUSED)[lang]
     lines = [f"- [W{i}] [{web_sources[i - 1]['title']}]({web_sources[i - 1]['url']})" for i in picked]
-    return f"{reply}\n\n---\n{WEB_FOOTER[lang]}\n" + "\n".join(lines)
+    return f"{reply}\n\n---\n{heading}\n" + "\n".join(lines)
 
 
 _SPEAKER_PREFIX = re.compile(r"^\s*(\*\*)?(AI CUP TA|TA|助教|Trợ giảng)(\*\*)?\s*[:：]\s*", re.I)
@@ -134,6 +140,9 @@ async def run_turn(
             yield {"event": "web_error", "message": web_error}
         yield {"event": "web_sources", "sources": web_sources}
     best = retrieval.get("best_score")
+    check = lambda text: check_reply(  # noqa: E731
+        text, tier, previous=previous, require_example=more, require_web_cite=bool(web_sources)
+    )
     suggest_web = (
         not web and websearch.available() and best is not None and best < settings.web_suggest_below
         and (retrieval.get("best_cosine") or 0.0) < settings.web_suggest_cosine_below
@@ -141,7 +150,6 @@ async def run_turn(
 
     more = action == "more_hints"
     previous = _previous_reply(thread, question_no) if more else None
-    check = lambda text: check_reply(text, tier, previous=previous, require_example=more)  # noqa: E731
     messages = build_messages(
         question=message, history=history, sources=sources, tier=tier, stage=stage, lang=lang, more_hints=more,
         web_sources=web_sources,

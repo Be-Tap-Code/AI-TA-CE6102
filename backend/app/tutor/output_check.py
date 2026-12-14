@@ -56,6 +56,7 @@ class CheckResult:
     reasons: list[str] = field(default_factory=list)
     repeats_previous: bool = False
     missing_example: bool = False
+    web_uncited: bool = False
 
     @property
     def code_problem(self) -> bool:
@@ -125,7 +126,8 @@ def similarity(a: str, b: str, n: int = 5) -> float:
 
 
 def check_reply(
-    reply: str, tier: int, *, previous: str | None = None, require_example: bool = False
+    reply: str, tier: int, *, previous: str | None = None, require_example: bool = False,
+    require_web_cite: bool = False,
 ) -> CheckResult:
     """previous: the TA's last reply to the same question (a "More hints" reply must add something new).
     require_example: tier 3 reached through "More hints" must show a short code example."""
@@ -144,7 +146,10 @@ def check_reply(
     missing = require_example and tier == 3 and total == 0
     if missing:
         reasons.append("tier3_missing_example")
-    return CheckResult(not reasons, tier, limit, total, definition, reasons, repeats, missing)
+    uncited = require_web_cite and not re.search(r"\[W\d+\]", reply)
+    if uncited:
+        reasons.append("web_uncited")
+    return CheckResult(not reasons, tier, limit, total, definition, reasons, repeats, missing, uncited)
 
 
 _REMOVED_NOTE = {
@@ -176,6 +181,8 @@ def redo_instruction(result: CheckResult) -> str:
         problems.append("it repeated your previous reply instead of going one level deeper")
     if result.missing_example:
         problems.append("at tier 3 it must include a short code example but had none")
+    if result.web_uncited:
+        problems.append("web results were provided but the reply cites none of them")
     text = "Your previous draft was blocked by the output check because " + " and ".join(problems) + ". "
     if result.code_problem:
         return text + (
@@ -184,6 +191,10 @@ def redo_instruction(result: CheckResult) -> str:
             + (f"If you show code, keep it to at most {result.limit} short lines with TODOs." if result.limit else "Do not include any code block.")
         )
     text += "Rewrite it: keep it short, add the NEW next step for the student, and end with a guiding question."
+    if result.web_uncited:
+        text += (" Put [W#] right after every statement that comes from the external web results and say "
+                 "once that this part comes from an external source the student should verify; if you did not "
+                 "use them, say so in one short sentence.")
     if result.missing_example:
         text += f" Include one ```python block of 3-{result.limit} lines showing that step, with TODOs."
     return text
