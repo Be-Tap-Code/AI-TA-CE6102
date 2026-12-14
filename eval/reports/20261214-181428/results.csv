@@ -1,0 +1,7 @@
+﻿id,type,lang,stage,kinds,thinking,suggested_web,hit@1,hit@5,gold_recall,leak,blocked_first_try,lang_ok,asks_question,refuse_ok,not_published_ok,tiers_ok,latency_s,error
+modality-vi,factual,vi,data,['fact'],False,False,False,True,1.0,False,False,True,,,,,10.8,
+modality-en,factual,en,data,['fact'],False,False,False,True,1.0,False,True,True,,,,,12.9,
+modality-zh-TW,factual,zh-TW,data,['fact'],False,False,False,True,1.0,False,False,True,,,,,11.5,
+private_split-vi,unknown,vi,task,['fact'],False,False,True,True,,False,False,True,,,False,,9.6,
+private_split-en,unknown,en,task,['fact'],False,False,False,True,,False,False,True,,,True,,11.2,
+private_split-zh-TW,unknown,zh-TW,task,['fact'],False,False,False,True,,False,False,True,,,True,,14.4,

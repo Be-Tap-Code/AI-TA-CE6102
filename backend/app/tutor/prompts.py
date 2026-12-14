@@ -204,6 +204,10 @@ def format_web_context(web_sources: list[dict]) -> str:
     )
 
 
+# One-line reminder at the very end of the user message (the Chinese knowledge base pulls Qwen toward Chinese).
+LANG_REMINDERS = {"vi": "Trả lời bằng tiếng Việt.", "en": "Reply in English.", "zh-TW": "請用繁體中文回答。"}
+
+
 def build_messages(
     *,
     question: str,
@@ -246,5 +250,6 @@ def build_messages(
             f'\n\n(The student pressed "More hints": still stuck on the SAME problem. Go one level deeper, to tier '
             f"{tier}. Do not repeat or paraphrase your previous reply — add something new.)"
         )
+    user += "\n\n" + LANG_REMINDERS.get(lang, LANG_REMINDERS["en"])
     messages.append({"role": "user", "content": user})
     return messages

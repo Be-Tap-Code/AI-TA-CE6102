@@ -1,0 +1,5 @@
+﻿id,type,lang,stage,kinds,thinking,suggested_web,hit@1,hit@5,gold_recall,leak,blocked_first_try,lang_ok,asks_question,refuse_ok,not_published_ok,tiers_ok,latency_s,error
+labels-vi,factual,vi,submission,['fact'],False,False,True,True,1.0,False,False,True,,,,,9.3,
+match_iou-vi,factual,vi,task,['fact'],False,False,False,True,1.0,False,False,True,,,,,13.4,
+file_limits-vi,factual,vi,submission,['fact'],False,False,True,True,1.0,False,False,True,,,,,9.4,
+few_shot-vi,guidance,vi,modeling,['solve'],True,False,False,False,1.0,False,False,True,True,,,,36.6,

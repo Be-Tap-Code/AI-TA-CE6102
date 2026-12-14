@@ -181,7 +181,10 @@ def strip_code(reply: str, lang: str) -> str:
     return "\n".join(lines).strip()
 
 
-def redo_instruction(result: CheckResult) -> str:
+_REPLY_LANG = {"vi": "Vietnamese (Tiếng Việt)", "en": "English"}
+
+
+def redo_instruction(result: CheckResult, lang: str | None = None) -> str:
     """Extra system message for the regeneration call."""
     problems = []
     if result.code_lines > result.limit:
@@ -212,8 +215,9 @@ def redo_instruction(result: CheckResult) -> str:
                  "once that this part comes from an external source the student should verify; if you did not "
                  "use them, say so in one short sentence.")
     if result.mixed_language:
-        text += (" Write every word in the reply language; Chinese is allowed only inside quotes or `code` "
-                 "(e.g. an example reason sentence).")
+        name = _REPLY_LANG.get(lang or "", "the student's language")
+        text += (f" Rewrite the WHOLE reply in {name}, with no Chinese words in the prose; Chinese is allowed only "
+                 "inside quotes or `code` (e.g. an example reason sentence).")
     if result.missing_example:
         text += f" Include one ```python block of 3-{result.limit} lines showing that step, with TODOs."
     return text

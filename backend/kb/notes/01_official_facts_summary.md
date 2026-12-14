@@ -31,10 +31,12 @@ Source: organizer evaluation kit `author-kit_1012/README.md` (2026/10/12) and th
 
 ## What is NOT published
 - The reference root-cause sentences and the list of root-cause categories.
-- Which test images belong to the Public vs the Private leaderboard subset (predict all 1,392 images).
+- Which test images belong to the Public vs the Private leaderboard subset. The kit publishes neither image list. Public and Private are each scored on their own image list (a "subset") with the same formulas; only images in a subset's list count toward that subset's score, and predictions for other images do not affect it. So predict all 1,392 images in `test_images.csv`.
 - The organizer baseline code (only its score, 0.6523, is published).
 
 ## Leaderboard and deliverables
 - Up to 3 uploads per calendar day; the LAST valid submission (not the best) is used for the Private leaderboard and final ranking.
+- Public and Private use the same scoring formulas, each on its own unpublished image list. The Private submission dates below are not a description of which images are in the Private subset.
+- Private Leaderboard submission window (planned): 2026/12/01 10:00:00 to 2026/12/04 23:59:59 Taiwan time (UTC+8), up to 3 uploads per calendar day. This is only the time window for uploading; it says nothing about which test images are scored. The actual schedule follows the organizer's official announcement.
 - Private leaderboard announced 2026/12/09; report and source code submission 2026/12/09–2026/12/16; final ranking 2027/01/13.
 - Predictions must be generated automatically by the team's own model: manually labelling or editing test data or predictions is forbidden. Code, weights or test-derived features must not be shared privately between teams.

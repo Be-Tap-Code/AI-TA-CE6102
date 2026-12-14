@@ -218,7 +218,7 @@ async def run_turn(
             yield {"event": "retry", "attempt": retries, "reasons": result.reasons}
             redo = messages + [
                 {"role": "assistant", "content": draft},
-                {"role": "user", "content": redo_instruction(result)},
+                {"role": "user", "content": redo_instruction(result, lang)},
             ]
             draft = _clean(await chat(redo, temperature=0.2), greeted)
             result = check(draft)

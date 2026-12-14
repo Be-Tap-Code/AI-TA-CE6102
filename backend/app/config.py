@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     rag_rerank_candidates: int = 20
     rag_bm25_weight: float = 0.5
     rag_rerank_min_score: float = 0.05
+    rag_min_sources: int = 4
     rag_chunk_chars: int = 900
     rag_chunk_overlap: int = 120
 

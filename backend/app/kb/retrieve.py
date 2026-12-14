@@ -89,7 +89,10 @@ async def retrieve(db: Session, query: str, top_k: int | None = None) -> dict:
         raw = await rerank_texts(query, [embedding_text(by_id[cid]) for cid in shortlist])
         scores = dict(zip(shortlist, raw))
         shortlist = sorted(shortlist, key=lambda cid: scores[cid], reverse=True)
-        shortlist = [cid for cid in shortlist if scores[cid] >= settings.rag_rerank_min_score] or shortlist[:2]
+        relevant = [cid for cid in shortlist if scores[cid] >= settings.rag_rerank_min_score]
+        # keep a few candidates even when the reranker scores them low: it is weak on a Vietnamese
+        # question vs Chinese/English passages, and one surviving chunk can hide the right one
+        shortlist = relevant if len(relevant) >= settings.rag_min_sources else shortlist[: settings.rag_min_sources]
     except EmbedError as exc:
         degraded = (degraded + "; " if degraded else "") + f"no rerank ({exc})"
 
