@@ -7,6 +7,7 @@ from app.config import settings
 from app.db import init_db
 from app.endpoint import EndpointUnavailable, embed_endpoint, llm_endpoint
 from app.routers import chat
+from app.web import search as websearch
 
 app = FastAPI(title="CE6102 AI TA")
 app.add_middleware(
@@ -29,4 +30,5 @@ async def health():
             status[resolver.name] = "online"
         except EndpointUnavailable as exc:
             status[resolver.name] = f"offline: {exc}"
+    status["web"] = "available" if websearch.available() else "not configured"
     return status

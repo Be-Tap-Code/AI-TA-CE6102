@@ -23,3 +23,7 @@ def init_db() -> None:
     # app/kb/tokenize.py); rowid = kb_chunks.id. Not an ORM table.
     with engine.begin() as conn:
         conn.exec_driver_sql("CREATE VIRTUAL TABLE IF NOT EXISTS kb_fts USING fts5(tokens, tokenize='unicode61')")
+        # idempotent column migrations (create_all never alters an existing table)
+        cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(chat_messages)")}
+        if "web_json" not in cols:
+            conn.exec_driver_sql("ALTER TABLE chat_messages ADD COLUMN web_json TEXT")

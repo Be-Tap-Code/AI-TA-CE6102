@@ -126,3 +126,61 @@ def test_fallback_strips_code_when_model_keeps_pushing(client, monkeypatch):
     assert events["answer"]["check"]["fallback_stripped"]
     assert "step14" not in events["answer"]["content"]
     assert "範例程式碼已隱藏" in events["answer"]["content"]
+
+
+WEB = [
+    {"title": "Ultralytics docs: class weights", "url": "https://docs.ultralytics.com/x", "content": "cls loss weighting"},
+    {"title": "PyTorch WeightedRandomSampler", "url": "https://pytorch.org/docs/y", "content": "sampler docs"},
+]
+
+
+def _turn(client, tid, **body):
+    payload = {"action": "new_question", "stage": "modeling", "lang": "vi", **body}
+    return _events(client.post(f"/api/threads/{tid}/turn", json=payload))
+
+
+def test_web_on_adds_external_context_and_links(client, monkeypatch):
+    seen: list = []
+
+    async def fake_search(query):
+        return WEB
+
+    monkeypatch.setattr(pipeline.websearch, "web_search", fake_search)
+    monkeypatch.setattr(pipeline, "chat", _fake_chat(["Theo nguồn bên ngoài [W2], em có thể thử sampler. Em thấy sao?"], seen))
+    tid = client.post("/api/threads", json={"lang": "vi"}).json()["id"]
+    events = dict(_turn(client, tid, message="WeightedRandomSampler dùng thế nào?", web=True))
+
+    assert events["web_sources"]["sources"] == WEB
+    assert "External web results" in seen[0][-1]["content"] and "[W1]" in seen[0][-1]["content"]
+    content = events["answer"]["content"]
+    assert "Nguồn bên ngoài" in content and "https://pytorch.org/docs/y" in content
+    assert "https://docs.ultralytics.com/x" not in content  # only the cited source is listed
+    thread = client.get(f"/api/threads/{tid}").json()
+    assert thread["messages"][-1]["web_sources"] == WEB
+    rec = logger.read_records(tid)[-1]
+    assert rec["web"] and rec["web_urls"] == [w["url"] for w in WEB]
+
+
+def test_suggests_web_when_kb_has_nothing_relevant(client, monkeypatch):
+    async def weak_retrieve(db, query):
+        return {"sources": [], "degraded": None, "best_score": 0.03}
+
+    monkeypatch.setattr(pipeline, "retrieve", weak_retrieve)
+    monkeypatch.setattr(pipeline.websearch, "available", lambda: True)
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT], []))
+    tid = client.post("/api/threads", json={"lang": "vi"}).json()["id"]
+    events = dict(_turn(client, tid, message="YOLOv8 dùng loss gì cho box?"))
+    assert events["answer"]["suggest_web"] is True
+    assert "web_sources" not in events  # nothing searched until the student agrees
+
+
+def test_web_error_still_answers_from_kb(client, monkeypatch):
+    async def broken(query):
+        raise pipeline.websearch.WebSearchError("web search quota or rate limit reached")
+
+    monkeypatch.setattr(pipeline.websearch, "web_search", broken)
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT], []))
+    tid = client.post("/api/threads", json={"lang": "vi"}).json()["id"]
+    events = dict(_turn(client, tid, message="Câu hỏi bất kỳ", web=True))
+    assert "quota" in events["web_error"]["message"]
+    assert events["answer"]["content"] == HINT

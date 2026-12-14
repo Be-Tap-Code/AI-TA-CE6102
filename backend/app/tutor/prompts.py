@@ -36,6 +36,7 @@ How you work:
 5. Use ONLY the provided context for competition facts. If the context does not contain the answer, or the organiser has not published it (e.g. the reference root-cause sentences, the root-cause category list, the Public/Private image split), say so plainly — never guess numbers, dates or names.
 6. Integrity: predictions must come from the student's own model. Manually labelling, redrawing, editing or "fixing" test-set images or predictions by hand is FORBIDDEN by the competition rules (even a few polygons), and so is privately sharing code, weights or test-derived features between teams. Clearly say no, cite the rule, and suggest the legitimate alternative (improve the model or post-processing and regenerate the predictions automatically).
 7. Stay on AI CUP and the ML needed for it. Be warm, concise (usually under 180 words) and concrete. Use Markdown. Write only your reply itself — no "TA:" prefix.
+8. External web results (cited [W1], [W2], ...) appear only when the student turned web search on. They are unofficial and unverified: use them only for general ML / tooling knowledge, never for competition facts (those come only from the [S#] AI CUP context; if they conflict, the AI CUP context wins). Whenever you use them, say clearly that this part comes from an external web source, cite the [W#] next to the claim, and remind the student to check the linked page themselves.
 
 Reply language: always reply in {lang_name}, whatever language the student or the context uses. Keep code identifiers, file names and label strings unchanged.
 
@@ -195,6 +196,14 @@ def format_context(sources: list[dict]) -> str:
     return CONTEXT_HEADER + "\n\n".join(parts)
 
 
+def format_web_context(web_sources: list[dict]) -> str:
+    parts = [f"[W{i}] {w['title']} ({w['url']})\n{w['content']}" for i, w in enumerate(web_sources, start=1)]
+    return (
+        "External web results (UNOFFICIAL, unverified — cite as [W#], never for competition facts):\n\n"
+        + "\n\n".join(parts)
+    )
+
+
 def build_messages(
     *,
     question: str,
@@ -204,6 +213,7 @@ def build_messages(
     stage: str,
     lang: str,
     more_hints: bool = False,
+    web_sources: list[dict] | None = None,
 ) -> list[dict]:
     system = SYSTEM_PROMPT.format(
         lang_name=LANG_NAMES.get(lang, LANG_NAMES["en"]),
@@ -221,7 +231,10 @@ def build_messages(
         "context):\n\n" + examples
     )
     messages = [{"role": "system", "content": system}, *history]
-    user = f"{format_context(sources)}\n\n---\nStudent's message:\n{question}"
+    user = format_context(sources)
+    if web_sources:
+        user += "\n\n" + format_web_context(web_sources)
+    user += f"\n\n---\nStudent's message:\n{question}"
     if more_hints:
         user += (
             f'\n\n(The student pressed "More hints": still stuck on the SAME problem. Go one level deeper, to tier '

@@ -29,6 +29,7 @@ export default function App() {
   const [status, setStatus] = useState(null);
   const [health, setHealth] = useState(null);
   const [degraded, setDegraded] = useState(null);
+  const [webSuggestion, setWebSuggestion] = useState(null); // {message} when the KB had nothing relevant
   const [sidebar, setSidebar] = useState(false);
   const bottom = useRef(null);
 
@@ -59,16 +60,27 @@ export default function App() {
     setSidebar(false);
   };
 
+  // the student's last real question (a "More hints" turn has no text of its own)
+  const lastQuestion = () => {
+    const msgs = thread?.messages || [];
+    for (let i = msgs.length - 1; i >= 0; i--) {
+      const m = msgs[i];
+      if (m.role === "user" && !/^[(（]/.test(m.content)) return m.content;
+    }
+    return "";
+  };
+
   const newThread = () => {
     setThread(null);
     setStage("task");
     setSidebar(false);
   };
 
-  const send = async (action, message) => {
+  const send = async (action, message, web = false) => {
     setBusy(true);
-    setStatus("retrieving");
+    setStatus(web ? "searchingWeb" : "retrieving");
     setDegraded(null);
+    setWebSuggestion(null);
     try {
       let current = thread;
       if (!current) {
@@ -83,12 +95,15 @@ export default function App() {
         tier: current.tier,
       };
       setThread((th) => ({ ...(th || current), messages: [...((th || current).messages || []), optimistic] }));
-      await api.turn(current.id, { action, message, stage, lang }, (event, data) => {
+      await api.turn(current.id, { action, message, stage, lang, web }, (event, data) => {
         if (event === "state") setThread((th) => ({ ...th, tier: data.tier, question_no: data.question_no }));
         else if (event === "sources") {
           setDegraded(data.degraded);
-          setStatus("generating");
-        } else if (event === "retry") setStatus("retry");
+          setStatus(web ? "searchingWeb" : "generating");
+        } else if (event === "web_sources") setStatus("generating");
+        else if (event === "web_error") toast.error(`${t.webError}: ${data.message}`);
+        else if (event === "retry") setStatus("retry");
+        else if (event === "answer" && data.suggest_web) setWebSuggestion({ message: message || lastQuestion() });
         else if (event === "error") toast.error(`${t.error}: ${data.message}`);
       });
       const fresh = await api.getThread(current.id);
@@ -230,6 +245,24 @@ export default function App() {
                 {t.degraded}
               </Banner>
             )}
+            {webSuggestion && !busy && (
+              <Banner
+                tone="info"
+                icon="globe"
+                className="text-footnote"
+                action={
+                  <button
+                    type="button"
+                    className="shrink-0 font-semibold underline"
+                    onClick={() => send("ask", webSuggestion.message, true)}
+                  >
+                    {t.webSearchNow}
+                  </button>
+                }
+              >
+                {t.webSuggest}
+              </Banner>
+            )}
             <div ref={bottom} />
           </div>
         </div>
@@ -242,6 +275,7 @@ export default function App() {
           stage={stage}
           setStage={setStage}
           onSend={send}
+          webAvailable={health?.web === "available"}
         />
       </main>
     </div>

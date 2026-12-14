@@ -52,6 +52,17 @@ class Settings(BaseSettings):
     rag_chunk_chars: int = 900
     rag_chunk_overlap: int = 120
 
+    # --- web search (Tavily; external, unofficial context) ---
+    tavily_api_key: str = ""
+    web_max_results: int = 5
+    web_search_depth: str = "basic"  # basic = 1 credit, advanced = 2
+    web_timeout_seconds: float = 20.0
+    # suggest web search when the best KB rerank score is below this (KB has nothing relevant)
+    web_suggest_below: float = 0.25
+    # ...AND the best bge-m3 cosine is below this (the reranker is weak on vi/zh question vs zh/en chunk;
+    # measured: KB-covered questions >= 0.55, general-ML questions <= 0.53)
+    web_suggest_cosine_below: float = 0.54
+
     # --- tutor ---
     max_code_lines: int = 10
     check_max_retries: int = 2

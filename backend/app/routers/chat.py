@@ -29,6 +29,7 @@ class TurnRequest(BaseModel):
     message: str = ""
     stage: str = "task"
     lang: str = "vi"
+    web: bool = False  # student turned on external web search for this turn
 
 
 class StageRequest(BaseModel):
@@ -48,6 +49,7 @@ def _thread_dict(t: ChatThread, with_messages: bool = False) -> dict:
                 "question_no": m.question_no, "lang": m.lang, "created_at": m.created_at.isoformat(),
                 "sources": json.loads(m.sources_json) if m.sources_json else [],
                 "check": json.loads(m.check_json) if m.check_json else None,
+                "web_sources": json.loads(m.web_json) if m.web_json else [],
             }
             for m in t.messages
         ]
@@ -86,7 +88,7 @@ async def turn(thread_id: int, body: TurnRequest):
 
     async def events():
         try:
-            async for ev in run_turn(db, thread, body.action, body.message, body.stage, body.lang):
+            async for ev in run_turn(db, thread, body.action, body.message, body.stage, body.lang, body.web):
                 name = ev.pop("event")
                 yield f"event: {name}\ndata: {json.dumps(ev, ensure_ascii=False)}\n\n"
         except Exception as exc:  # noqa: BLE001 -- surface to the UI instead of a broken stream

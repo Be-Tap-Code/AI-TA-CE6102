@@ -32,17 +32,18 @@ def _bm25(db: Session, query: str) -> list[int]:
     return [r for (r,) in rows]
 
 
-async def _vector(chunks: list[KbChunk], query: str) -> tuple[list[int], str | None]:
+async def _vector(chunks: list[KbChunk], query: str) -> tuple[list[int], str | None, float | None]:
     embedded = [c for c in chunks if c.embedding is not None and c.embedding_model == settings.embed_model_name]
     if not embedded:
-        return [], "no embeddings yet (run scripts/ingest_kb.py with the embed server up)"
+        return [], "no embeddings yet (run scripts/ingest_kb.py with the embed server up)", None
     try:
         (qvec,) = await embed_texts([query])
     except EmbedError as exc:
-        return [], str(exc)
+        return [], str(exc), None
     matrix = np.stack([from_blob(c.embedding) for c in embedded])
-    order = np.argsort(-(matrix @ qvec))[: settings.rag_branch_depth]
-    return [embedded[i].id for i in order], None
+    sims = matrix @ qvec
+    order = np.argsort(-sims)[: settings.rag_branch_depth]
+    return [embedded[i].id for i in order], None, float(sims.max())
 
 
 def _shingles(t: str, n: int = 5) -> set[str]:
@@ -72,7 +73,7 @@ async def retrieve(db: Session, query: str, top_k: int | None = None) -> dict:
     by_id = {c.id: c for c in chunks}
 
     bm25 = [cid for cid in _bm25(db, query) if cid in by_id]
-    vec, degraded = await _vector(chunks, query)
+    vec, degraded, best_cosine = await _vector(chunks, query)
     fused: dict[int, float] = {}
     for ranking, weight in ((bm25, settings.rag_bm25_weight), (vec, 1.0)):
         for rank, cid in enumerate(ranking):
@@ -81,7 +82,7 @@ async def retrieve(db: Session, query: str, top_k: int | None = None) -> dict:
         : settings.rag_rerank_candidates
     ]
     if not shortlist:
-        return {"sources": [], "degraded": degraded}
+        return {"sources": [], "degraded": degraded, "best_score": 0.0 if not degraded else None, "best_cosine": best_cosine}
 
     scores: dict[int, float] = {}
     try:
@@ -108,4 +109,5 @@ async def retrieve(db: Session, query: str, top_k: int | None = None) -> dict:
                 "score": round(scores.get(cid, fused.get(cid, 0.0)), 4),
             }
         )
-    return {"sources": sources, "degraded": degraded}
+    best = max(scores.values()) if scores else None  # rerank relevance of the best chunk, None without rerank
+    return {"sources": sources, "degraded": degraded, "best_score": best, "best_cosine": best_cosine}

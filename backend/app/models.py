@@ -68,6 +68,7 @@ class ChatMessage(Base):
     lang: Mapped[str] = mapped_column(String)
     sources_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     check_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    web_json: Mapped[str | None] = mapped_column(Text, nullable=True)  # external web sources used
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     thread: Mapped[ChatThread] = relationship(back_populates="messages")

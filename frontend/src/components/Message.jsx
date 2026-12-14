@@ -56,6 +56,11 @@ export default function Message({ msg, t }) {
             {t.tier} {msg.tier}/3 · {t.tiers[msg.tier]}
           </Badge>
           <Badge tone="gray">{t.stages[msg.stage] || msg.stage}</Badge>
+          {msg.web_sources?.length > 0 && (
+            <Badge tone="orange" title={t.webBadgeHint}>
+              <Icon name="globe" size={11} /> {t.webBadge}
+            </Badge>
+          )}
           {check &&
             (check.fallback_stripped ? (
               <Badge tone="warning">{t.stripped}</Badge>

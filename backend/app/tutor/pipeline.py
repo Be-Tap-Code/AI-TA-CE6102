@@ -22,6 +22,7 @@ from app.tutor.output_check import check_reply, redo_instruction, strip_code
 from app.tutor.prompts import build_messages
 from app.tutor.stage import STAGES
 from app.tutor.tiers import Action, next_state
+from app.web import search as websearch
 
 MORE_HINTS_TEXT = {
     "vi": "(Em vẫn chưa làm được — cho em thêm gợi ý.)",
@@ -29,6 +30,23 @@ MORE_HINTS_TEXT = {
     "zh-TW": "（我還是卡住了——請再給我一些提示。）",
 }
 LANGS = ("vi", "en", "zh-TW")
+WEB_FOOTER = {
+    "vi": "**Nguồn bên ngoài** (web, không chính thức — em hãy tự mở link để kiểm tra lại):",
+    "en": "**External sources** (web, unofficial — please open the links and verify them yourself):",
+    "zh-TW": "**外部來源**（網路資料，非官方——請自行點開連結查證）：",
+}
+_W_CITE = re.compile(r"\[W(\d+)\]")
+
+
+def _with_web_footer(reply: str, web_sources: list[dict], lang: str) -> str:
+    """Appends the links of the external sources the reply cites (all of them if it cites none),
+    so a web-based answer always shows where it came from."""
+    if not web_sources:
+        return reply
+    cited = sorted({int(n) for n in _W_CITE.findall(reply) if 0 < int(n) <= len(web_sources)})
+    picked = cited or list(range(1, len(web_sources) + 1))
+    lines = [f"- [W{i}] [{web_sources[i - 1]['title']}]({web_sources[i - 1]['url']})" for i in picked]
+    return f"{reply}\n\n---\n{WEB_FOOTER[lang]}\n" + "\n".join(lines)
 
 
 _SPEAKER_PREFIX = re.compile(r"^\s*(\*\*)?(AI CUP TA|TA|助教|Trợ giảng)(\*\*)?\s*[:：]\s*", re.I)
@@ -63,7 +81,7 @@ def _retrieval_query(thread: ChatThread, question_no: int, message: str, action:
 
 
 async def run_turn(
-    db: Session, thread: ChatThread, action: Action, message: str, stage: str, lang: str
+    db: Session, thread: ChatThread, action: Action, message: str, stage: str, lang: str, web: bool = False
 ) -> AsyncIterator[dict]:
     lang = lang if lang in LANGS else "vi"
     stage = stage if stage in STAGES else "task"
@@ -93,7 +111,7 @@ async def run_turn(
     db.commit()
     logger.append_turn({
         "thread_id": thread.id, "message_id": user_msg.id, "question_no": question_no, "role": "user",
-        "action": action, "stage": stage, "tier": tier, "lang": lang, "content": message,
+        "action": action, "stage": stage, "tier": tier, "lang": lang, "content": message, "web": web,
     })
 
     retrieval = await retrieve(db, query)
@@ -104,11 +122,29 @@ async def run_turn(
         "sources": [{k: s[k] for k in ("chunk_id", "title", "source", "section", "page", "score")} | {"text": s["text"][:600]} for s in sources],
     }
 
+    # External web context only when the student turned it on; otherwise suggest it when the
+    # AI CUP knowledge base has nothing relevant (best rerank score below the threshold).
+    web_sources: list[dict] = []
+    web_error = None
+    if web:
+        try:
+            web_sources = await websearch.web_search(query)
+        except websearch.WebSearchError as exc:
+            web_error = str(exc)
+            yield {"event": "web_error", "message": web_error}
+        yield {"event": "web_sources", "sources": web_sources}
+    best = retrieval.get("best_score")
+    suggest_web = (
+        not web and websearch.available() and best is not None and best < settings.web_suggest_below
+        and (retrieval.get("best_cosine") or 0.0) < settings.web_suggest_cosine_below
+    )
+
     more = action == "more_hints"
     previous = _previous_reply(thread, question_no) if more else None
     check = lambda text: check_reply(text, tier, previous=previous, require_example=more)  # noqa: E731
     messages = build_messages(
-        question=message, history=history, sources=sources, tier=tier, stage=stage, lang=lang, more_hints=more
+        question=message, history=history, sources=sources, tier=tier, stage=stage, lang=lang, more_hints=more,
+        web_sources=web_sources,
     )
     attempts: list[dict] = []
     try:
@@ -137,7 +173,7 @@ async def run_turn(
 
     # last resort: strip code only for a code-rule violation; a pedagogy-only miss keeps the last draft
     fallback = not result.passed and result.code_problem
-    final = strip_code(draft, lang) if fallback else draft
+    final = _with_web_footer(strip_code(draft, lang) if fallback else draft, web_sources, lang)
     check_info = {
         "passed_first_try": attempts[0]["passed"],
         "final": result.to_dict(),
@@ -147,6 +183,7 @@ async def run_turn(
     assistant = ChatMessage(
         thread_id=thread.id, role="assistant", content=final, stage=stage, tier=tier, question_no=question_no,
         lang=lang, sources_json=json.dumps(sources, ensure_ascii=False), check_json=json.dumps(check_info),
+        web_json=json.dumps(web_sources, ensure_ascii=False) if web_sources else None,
     )
     db.add(assistant)
     db.commit()
@@ -156,5 +193,10 @@ async def run_turn(
         "sources": [s["chunk_id"] for s in sources], "retrieval_degraded": retrieval["degraded"],
         "check": check_info,
         "blocked_drafts": [a["draft"] for a in attempts if not a["passed"]],
+        "web": web, "web_urls": [w["url"] for w in web_sources], "web_error": web_error,
+        "kb_best_score": best, "suggested_web": suggest_web,
     })
-    yield {"event": "answer", "message_id": assistant.id, "content": final, "check": check_info, "tier": tier}
+    yield {
+        "event": "answer", "message_id": assistant.id, "content": final, "check": check_info, "tier": tier,
+        "web_sources": web_sources, "suggest_web": suggest_web,
+    }

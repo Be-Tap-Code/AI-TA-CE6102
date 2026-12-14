@@ -5,8 +5,9 @@ import { Button, Icon } from "./ui";
 
 // Stage dropdown follows an automatic suggestion while the student types,
 // until they pick a stage by hand (then their choice sticks for this question).
-export default function Composer({ t, busy, tier, hasQuestion, stage, setStage, onSend }) {
+export default function Composer({ t, busy, tier, hasQuestion, stage, setStage, onSend, webAvailable }) {
   const [text, setText] = useState("");
+  const [web, setWeb] = useState(false); // external web search for the next turn only
   const [manualStage, setManualStage] = useState(false);
   const [armed, setArmed] = useState(false); // "New question" pressed with an empty box
   const [suggested, setSuggested] = useState(false);
@@ -36,9 +37,10 @@ export default function Composer({ t, busy, tier, hasQuestion, stage, setStage, 
   const submit = (action) => {
     const message = text.trim();
     if (busy || (action !== "more_hints" && !message)) return;
-    onSend(action, message);
+    onSend(action, message, web && webAvailable);
     setText("");
     setArmed(false);
+    setWeb(false);
     if (action === "new_question") setManualStage(false);
   };
 
@@ -93,6 +95,20 @@ export default function Composer({ t, busy, tier, hasQuestion, stage, setStage, 
               {suggested && !manualStage && <span className="text-caption text-label-3">({t.stageAuto})</span>}
             </label>
             <div className="ml-auto flex items-center gap-2">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={web}
+                disabled={busy || !webAvailable}
+                title={webAvailable ? t.webToggleHint : t.webUnavailable}
+                onClick={() => setWeb((v) => !v)}
+                className={`inline-flex h-7 items-center gap-1 rounded-lg px-2.5 text-subhead font-medium transition disabled:opacity-40 ${
+                  web ? "bg-sys-orange/15 text-sys-orange-text ring-1 ring-sys-orange/40" : "bg-fill text-label-2 hover:bg-fill-2"
+                }`}
+              >
+                <Icon name="globe" size={14} />
+                {t.webToggle}
+              </button>
               <Button
                 variant="gray"
                 size="sm"
