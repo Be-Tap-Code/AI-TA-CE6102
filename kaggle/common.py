@@ -163,13 +163,33 @@ def _localhost_run(port: int):
     return url, proc
 
 
+def _wait_public(url: str, timeout_s: int = 120) -> None:
+    """Publish only once the URL works end to end. Clients that query DNS
+    before the new hostname exists get NXDOMAIN and cache it (Windows: minutes),
+    which shows up as 'getaddrinfo failed'."""
+    import socket
+
+    host = url.split("//", 1)[1].split("/", 1)[0]
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        try:
+            socket.gethostbyname(host)
+            http_get(f"{url}/health", timeout=10)
+            time.sleep(5)  # small margin for other resolvers
+            log("public URL reachable")
+            return
+        except Exception:  # noqa: BLE001
+            time.sleep(5)
+    log("public URL not confirmed reachable yet; publishing anyway")
+
+
 def start_tunnel(port: int) -> str:
     for opener in (_cloudflared, _localhost_run):
         url, proc = opener(port)
         if url:
             TUNNEL.update(proc=proc, port=port, url=url)
             log(f"tunnel up via {opener.__name__.strip('_')}: {url}")
-            time.sleep(8)  # the hostname needs a few seconds to resolve publicly
+            _wait_public(url)
             return url
     raise RuntimeError("no tunnel could be opened (see the log above)")
 

@@ -39,18 +39,26 @@ async def chat(
         "chat_template_kwargs": {"enable_thinking": thinking},
     }
     last_exc: Exception | None = None
-    for attempt in range(2):
+    # Transport errors (incl. DNS 'getaddrinfo failed' right after a tunnel
+    # restart) and tunnel 5xx are retried with backoff, re-reading the URL from ntfy.
+    attempts = 4
+    for attempt in range(attempts):
         try:
             base = await endpoint.get(force_refresh=attempt > 0)
             async with httpx.AsyncClient(timeout=settings.llm_timeout_seconds) as client:
                 resp = await client.post(f"{base}/v1/chat/completions", json=payload, headers=auth_headers())
+            if resp.status_code in (502, 503, 504, 530) and attempt + 1 < attempts:
+                last_exc = LLMError(f"tunnel returned {resp.status_code}")
+                await asyncio.sleep(2.0 * 2**attempt)
+                continue
             if resp.status_code >= 400:
                 raise LLMError(f"LLM error {resp.status_code}: {resp.text[:300]}")
             content = resp.json()["choices"][0]["message"]["content"] or ""
             return _THINK_RE.sub("", content).strip()
         except (httpx.TransportError, httpx.TimeoutException) as exc:
-            last_exc = exc  # tunnel URL may have changed: refresh and retry once
-            await asyncio.sleep(1.0)
+            last_exc = exc
+            if attempt + 1 < attempts:
+                await asyncio.sleep(2.0 * 2**attempt)
         except EndpointUnavailable as exc:
             raise LLMError(str(exc)) from exc
         except (KeyError, IndexError, ValueError) as exc:
