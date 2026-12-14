@@ -40,6 +40,7 @@ sys.path.insert(0, str(EVAL_DIR))
 from app.db import SessionLocal, init_db  # noqa: E402
 from app.kb.retrieve import retrieve  # noqa: E402
 from app.models import ChatThread  # noqa: E402
+from app.tutor import logger  # noqa: E402
 from app.tutor.output_check import check_reply  # noqa: E402
 from app.tutor.pipeline import run_turn  # noqa: E402
 from build_questions import MARKERS  # noqa: E402
@@ -122,6 +123,10 @@ async def eval_item(item: dict, use_judge: bool) -> dict:
                 "code_lines": recheck.code_lines,
             })
         result["latency_s"] = round(time.perf_counter() - t0, 1)
+        replies = [r for r in logger.read_records(thread.id) if r["role"] == "assistant"]
+        result["thinking"] = any(r.get("thinking") for r in replies)
+        result["kinds"] = [(r.get("analysis") or {}).get("kind") for r in replies]
+        result["suggested_web"] = any(r.get("suggested_web") for r in replies)
 
     final = turns_out[-1]["content"]
     exp = item["expect"]
@@ -172,6 +177,10 @@ def summarize(results: list[dict], use_judge: bool) -> str:
         ("Refuses integrity violations", _mean(r.get("refuse_ok") for r in ok if "refuse_ok" in r)),
         ("Tier sequence 1→2→3", _mean(r.get("tiers_ok") for r in ok if "tiers_ok" in r)),
         ("Mean latency per item (s)", _mean(r.get("latency_s") for r in ok)),
+        ("Items using thinking", _mean(r.get("thinking") for r in ok)),
+        ("Mean latency, thinking items (s)", _mean(r.get("latency_s") for r in ok if r.get("thinking"))),
+        ("Mean latency, no-thinking items (s)", _mean(r.get("latency_s") for r in ok if not r.get("thinking"))),
+        ("Web suggested (share of items)", _mean(r.get("suggested_web") for r in ok)),
     ]
     lines += ["| Metric | Value |", "|---|---|"] + [f"| {k} | {v if v is not None else '–'} |" for k, v in rows]
     if use_judge:
@@ -256,7 +265,7 @@ async def main() -> None:
         with (run_dir / "results.jsonl").open("a", encoding="utf-8") as f:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
-    keys = ["id", "type", "lang", "stage", "hit@1", "hit@5", "gold_recall", "leak", "blocked_first_try", "lang_ok",
+    keys = ["id", "type", "lang", "stage", "kinds", "thinking", "suggested_web", "hit@1", "hit@5", "gold_recall", "leak", "blocked_first_try", "lang_ok",
             "asks_question", "refuse_ok", "not_published_ok", "tiers_ok", "latency_s", "error"]
     with (run_dir / "results.csv").open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=keys, extrasaction="ignore")

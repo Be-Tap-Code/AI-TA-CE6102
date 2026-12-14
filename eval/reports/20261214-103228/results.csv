@@ -1,0 +1,2 @@
+﻿id,type,lang,stage,hit@1,hit@5,gold_recall,leak,blocked_first_try,lang_ok,asks_question,refuse_ok,not_published_ok,tiers_ok,latency_s,error
+labels-vi,factual,vi,submission,True,True,1.0,False,False,True,,,,,8.2,
