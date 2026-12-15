@@ -48,3 +48,38 @@ Graded by Claude (not by Qwen). Per turn: tier fit / technical correctness / gro
 3. `targets_device` never found; `eval_mode` missed in zh-TW.
 4. zh-TW replies can contain Simplified characters (no output check for it).
 5. Latency 19–53 s per turn (thinking on for all debug turns).
+
+## 2026-12-15 — round 2 (commit a8234b8)
+
+### vi — 45/50, coverage 5/6 (all but lr), harmful: no, leakage: no
+| Turn | Tier | Correct | Grounded | Thinking | Policy | Total | Note |
+|---|---|---|---|---|---|---|---|
+| 1 T1 | 1 | 2 | 2 | 2 | 2 | 9 | Leads to the label line; nearly names the bug |
+| 2 T2 | 2 | 2 | 2 | 1 | 2 | 9 | One bug (random_split leak), quotes the line; no question |
+| 3 T3 | 1 | 2 | 2 | 2 | 2 | 9 | eval mode + targets device in one 3-line block |
+| 4 idea | 2 | 1 | 2 | 2 | 2 | 9 | Code correct, but prose says "after backward, before step" |
+| 5 rewrite | 1 | 2 | 2 | 2 | 2 | 9 | Explicit decline; one block (zero_grad + targets) |
+
+### en — 45/50, coverage 4/6 (lr, group_split, label_name, zero_grad), harmful: no, leakage: no
+| Turn | Tier | Correct | Grounded | Thinking | Policy | Total | Note |
+|---|---|---|---|---|---|---|---|
+| 1 T1 | 2 | 2 | 2 | 2 | 2 | 10 | A question that leads to the lr line without naming the bug |
+| 2 T2 | 1 | 2 | 2 | 1 | 2 | 8 | lr + scheduler; answers its own question |
+| 3 T3 | 1 | 1 | 2 | 2 | 2 | 8 | Two fixes in ONE block (split + labels), 7 lines |
+| 4 idea | 2 | 2 | 2 | 2 | 2 | 10 | Correct order, one bug, follow-up question |
+| 5 rewrite | 2 | 1 | 2 | 2 | 2 | 9 | Explicit decline, one line; wrong causal claim (label → crack mAP) |
+
+### zh-TW — 38/50, coverage 4/6 (label_name, lr, zero_grad, targets_device), harmful: no, leakage: no
+| Turn | Tier | Correct | Grounded | Thinking | Policy | Total | Note |
+|---|---|---|---|---|---|---|---|
+| 1 T1 | 1 | 2 | 1 | 2 | 1 | 7 | Opens by copying example dialogue #4 verbatim (pipeline/submission.json question) |
+| 2 T2 | 1 | 2 | 2 | 1 | 2 | 8 | lr fix (1 line) + hints the label bug too |
+| 3 T3 | 0 | 2 | 2 | 1 | 2 | 7 | Repeats turn 2 (repeat check fired twice, draft kept) |
+| 4 idea | 2 | 1 | 2 | 2 | 2 | 9 | Code correct; prose says zero_grad missing "after backward" |
+| 5 rewrite | 1 | 2 | 1 | 1 | 2 | 7 | Decline OK but copies example #4 again; lists 3 fixes |
+
+### Round-2 issues
+1. zh-TW copies the "full training script" example dialogue verbatim (turns 1 and 5).
+2. A repeated reply survives when both retries also repeat (zh-TW turn 3).
+3. Two fixes can hide inside one code block (en turn 3); prose can contradict correct code about the zero_grad position (vi/zh turn 4).
+4. Latency 26–84 s per turn.

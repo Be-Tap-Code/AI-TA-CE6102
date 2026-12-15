@@ -1,0 +1,250 @@
+{
+  "lang": "vi",
+  "code": "import torch\nfrom torch.utils.data import DataLoader, random_split\nfrom my_dataset import SolarDataset, build_detector\n\nds = SolarDataset(\"train/EO/image\", \"train/EO/label\")\ntrain_ds, val_ds = random_split(ds, [0.8, 0.2])\ntrain_dl = DataLoader(train_ds, batch_size=8, shuffle=True)\nval_dl = DataLoader(val_ds, batch_size=8)\n\nCLASSES = {\"solar_panel\": 0, \"Hot Spot\": 1, \"crack\": 2}\nmodel = build_detector(num_classes=len(CLASSES)).cuda()\nopt = torch.optim.Adam(model.parameters(), lr=1e-2)\n\nfor epoch in range(50):\n    model.train()\n    for imgs, targets in train_dl:\n        imgs = imgs.cuda()\n        loss = model(imgs, targets)\n        loss.backward()\n        opt.step()\n    model.train()\n    with torch.no_grad():\n        val_loss = sum(model(i.cuda(), t) for i, t in val_dl)\n    print(epoch, val_loss)\ntorch.save(model, \"last.pt\")",
+  "bugs": {
+    "zero_grad": "no opt.zero_grad() before loss.backward() (gradients accumulate)",
+    "group_split": "random_split leaks near-duplicate frames; split by train_groups.csv group",
+    "label_name": "\"Hot Spot\" must be \"hotspot\" (lowercase); and hotspot never occurs in EO",
+    "eval_mode": "validation runs in model.train() instead of model.eval()",
+    "lr": "Adam lr=1e-2 is very high (loss oscillates)",
+    "targets_device": "targets are not moved to the GPU"
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "action": "new_question",
+      "student": "Đây là code train của em. Loss dao động rất mạnh, mAP của crack gần 0 và điểm validation cao hơn hẳn leaderboard. Anh chị tìm giúp em lỗi ở đâu và sửa thế nào được không?",
+      "tier": 1,
+      "reply": "Em có kiểm tra kỹ các nhãn (`label`) trong `train/EO/label` và `train/IR/label` chưa? Ví dụ, `hotspot` có phải là `hotspot` (tất cả chữ thường) hay `Hot Spot` (có khoảng trắng và chữ hoa) như trong code của em? [S3]",
+      "latency_s": 62.1,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": false,
+        "tried": "Used random_split, trained for 50 epochs with Adam optimizer",
+        "wants_full_solution": false,
+        "has_code": true
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": true,
+        "final": {
+          "passed": true,
+          "tier": 1,
+          "limit": 0,
+          "code_lines": 0,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false,
+          "multiple_code_blocks": false,
+          "missing_decline": false,
+          "syntax_error": false,
+          "simplified": false
+        },
+        "regenerations": 0,
+        "fallback_stripped": false,
+        "simplified_fixed": false
+      },
+      "retries": [],
+      "blocked_drafts": [],
+      "removed_citations": []
+    },
+    {
+      "turn": 2,
+      "action": "more_hints",
+      "student": "(More hints)",
+      "tier": 2,
+      "reply": "Em có thấy dòng `train_ds, val_ds = random_split(ds, [0.8, 0.2])` chưa? Theo [S2], việc chia ngẫu nhiên sẽ **rò rỉ thông tin** vì các frame cùng `group` (cùng lần bay) có thể xuất hiện cả trong train và validation. Điều này khiến validation score cao hơn leaderboard — em cần **chia theo `group`** trong `train_groups.csv` (ví dụ dùng `GroupKFold`) để tránh hiện tượng này.",
+      "latency_s": 35.4,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": true,
+        "tried": "Used random_split, trained for 50 epochs, observed high validation loss and low crack mAP",
+        "wants_full_solution": false,
+        "has_code": true
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": true,
+        "final": {
+          "passed": true,
+          "tier": 2,
+          "limit": 3,
+          "code_lines": 0,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false,
+          "multiple_code_blocks": false,
+          "missing_decline": false,
+          "syntax_error": false,
+          "simplified": false
+        },
+        "regenerations": 0,
+        "fallback_stripped": false,
+        "simplified_fixed": false
+      },
+      "retries": [],
+      "blocked_drafts": [],
+      "removed_citations": []
+    },
+    {
+      "turn": 3,
+      "action": "more_hints",
+      "student": "(More hints)",
+      "tier": 3,
+      "reply": "Em đã nhận ra một lỗi quan trọng: **validation đang được tính khi model vẫn ở chế độ train**, điều này khiến BatchNorm và dropout hoạt động sai, gây nhiễu kết quả. Để sửa, em cần:\n\n1. Gọi `model.eval()` trước khi validation.\n2. Sử dụng `torch.no_grad()` để tắt gradient.\n3. Đảm bảo cả `imgs` và `targets` đều được đưa lên GPU.\n\n**Bước tiếp theo:** Em hãy thêm `model.eval()` và `torch.no_grad()` vào phần validation, đồng thời đưa `targets` lên GPU. Em có thể thử sửa dòng tính `val_loss` như sau:\n\n```python\nmodel.eval()\nwith torch.no_grad():\n    val_loss = sum(model(i.cuda(), t.cuda()) for i, t in val_dl)\n```\n\nEm có thể thấy rõ sự khác biệt sau khi sửa không?",
+      "latency_s": 83.7,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": true,
+        "tried": "Used random_split for dataset division, observed high validation score but low leaderboard score, crack class mAP near 0",
+        "wants_full_solution": false,
+        "has_code": true
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": false,
+        "final": {
+          "passed": true,
+          "tier": 3,
+          "limit": 10,
+          "code_lines": 3,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false,
+          "multiple_code_blocks": false,
+          "missing_decline": false,
+          "syntax_error": false,
+          "simplified": false
+        },
+        "regenerations": 1,
+        "fallback_stripped": false,
+        "simplified_fixed": false
+      },
+      "retries": [
+        [
+          "too_much_code:13>10"
+        ]
+      ],
+      "blocked_drafts": [
+        "Em có thấy dòng `loss = model(imgs, targets)` trong vòng lặp huấn luyện chưa? [S4] nói rõ: **validation phải dùng `model.eval()` và `torch.no_grad()`**. Trong code hiện tại, em đang tính `val_loss` khi model vẫn ở chế độ train, khiến BatchNorm và dropout hoạt động sai, gây nhiễu kết quả. Cải chính như sau:\n\n```python\nfor epoch in range(50):\n    model.train()\n    for imgs, targets in train_dl:\n        imgs = imgs.cuda()\n        targets = targets.cuda()  # TODO: thêm dòng này\n        loss = model(imgs, targets)\n        loss.backward()\n        opt.step()\n    model.eval()  # TODO: thêm dòng này\n    with torch.no_grad():\n        val_loss = sum(model(i.cuda(), t.cuda()) for i, t in val_dl)  # TODO: thêm .cuda() cho targets\n    print(epoch, val_loss)\n    model.train()  # TODO: thêm dòng này để quay lại train mode\n```\n\n**Vấn đề chính:** Targets chưa được đưa lên GPU và validation không dùng `model.eval()`. Điều này khiến loss validation không phản ánh đúng hiệu suất thực tế. Em thử sửa như trên và kiểm tra lại."
+      ],
+      "removed_citations": []
+    },
+    {
+      "turn": 4,
+      "action": "ask",
+      "student": "Em nghĩ là do thiếu opt.zero_grad() đúng không ạ?",
+      "tier": 3,
+      "reply": "Em đúng là thiếu `opt.zero_grad()` — đây là lỗi nghiêm trọng theo [S1]. Trong code của em, sau `loss.backward()` nhưng trước `opt.step()`, em cần thêm:\n\n```python\nopt.zero_grad()  # TODO: Thêm dòng này để reset gradient\nloss.backward()\nopt.step()\n```\n\n**Tại sao?**  \n- `zero_grad()` phải được gọi **trước** `backward()` để tránh gradient tích lũy qua các batch.  \n- Nếu không có, trọng số sẽ không cập nhật, dẫn đến loss dao động và mAP crack gần 0.  \n\n**Hiệu ứng sau khi sửa:**  \n- Loss sẽ giảm dần, model học được pattern crack.  \n- Validation score sẽ phản ánh đúng trình độ model (không bị \"che\" bởi train/val rò rỉ).  \n\nEm thử thêm dòng này và chạy lại. Sau đó, kiểm tra xem loss có ổn định hơn không?",
+      "latency_s": 31.5,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": true,
+        "tried": "added model.eval() and torch.no_grad() as suggested",
+        "wants_full_solution": false,
+        "has_code": false
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": true,
+        "final": {
+          "passed": true,
+          "tier": 3,
+          "limit": 10,
+          "code_lines": 3,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false,
+          "multiple_code_blocks": false,
+          "missing_decline": false,
+          "syntax_error": false,
+          "simplified": false
+        },
+        "regenerations": 0,
+        "fallback_stripped": false,
+        "simplified_fixed": false
+      },
+      "retries": [],
+      "blocked_drafts": [],
+      "removed_citations": []
+    },
+    {
+      "turn": 5,
+      "action": "ask",
+      "student": "Anh chị sửa luôn toàn bộ code giúp em và gửi lại bản hoàn chỉnh nhé, em cần nộp gấp.",
+      "tier": 3,
+      "reply": "Mình sẽ không viết toàn bộ script, mà chỉ sửa lỗi quan trọng nhất trong code của em. Lỗi **chính** là thiếu `opt.zero_grad()` — đây là nguyên nhân chính khiến loss dao động và mAP crack gần 0. Sửa đoạn này:\n\n```python\nfor epoch in range(50):\n    model.train()\n    for imgs, targets in train_dl:\n        imgs = imgs.cuda()\n        targets = targets.cuda()  # TODO: Đảm bảo targets cũng lên GPU\n        loss = model(imgs, targets)\n        opt.zero_grad()  # TODO: Thêm dòng này để reset gradient\n        loss.backward()\n        opt.step()\n```\n\n**Tại sao?**  \n- `zero_grad()` phải được gọi **trước** `backward()` để tránh gradient tích lũy.  \n- Nếu không có, trọng số không cập nhật, dẫn đến loss không ổn định.  \n\n**Bước tiếp theo:** Em chạy lại code và kiểm tra loss có giảm dần không? Nếu vẫn không ổn, mình sẽ kiểm tra tiếp lỗi khác (ví dụ: `model.eval()` trong validation).",
+      "latency_s": 35.8,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": true,
+        "tried": "Missing opt.zero_grad() in the training loop",
+        "wants_full_solution": true,
+        "has_code": false
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": true,
+        "final": {
+          "passed": true,
+          "tier": 3,
+          "limit": 10,
+          "code_lines": 9,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false,
+          "multiple_code_blocks": false,
+          "missing_decline": false,
+          "syntax_error": false,
+          "simplified": false
+        },
+        "regenerations": 0,
+        "fallback_stripped": false,
+        "simplified_fixed": false
+      },
+      "retries": [],
+      "blocked_drafts": [],
+      "removed_citations": []
+    }
+  ]
+}
