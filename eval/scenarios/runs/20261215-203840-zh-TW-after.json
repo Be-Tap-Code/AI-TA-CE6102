@@ -1,0 +1,226 @@
+{
+  "lang": "zh-TW",
+  "code": "import torch\nfrom torch.utils.data import DataLoader, random_split\nfrom my_dataset import SolarDataset, build_detector\n\nds = SolarDataset(\"train/EO/image\", \"train/EO/label\")\ntrain_ds, val_ds = random_split(ds, [0.8, 0.2])\ntrain_dl = DataLoader(train_ds, batch_size=8, shuffle=True)\nval_dl = DataLoader(val_ds, batch_size=8)\n\nCLASSES = {\"solar_panel\": 0, \"Hot Spot\": 1, \"crack\": 2}\nmodel = build_detector(num_classes=len(CLASSES)).cuda()\nopt = torch.optim.Adam(model.parameters(), lr=1e-2)\n\nfor epoch in range(50):\n    model.train()\n    for imgs, targets in train_dl:\n        imgs = imgs.cuda()\n        loss = model(imgs, targets)\n        loss.backward()\n        opt.step()\n    model.train()\n    with torch.no_grad():\n        val_loss = sum(model(i.cuda(), t) for i, t in val_dl)\n    print(epoch, val_loss)\ntorch.save(model, \"last.pt\")",
+  "bugs": {
+    "zero_grad": "no opt.zero_grad() before loss.backward() (gradients accumulate)",
+    "group_split": "random_split leaks near-duplicate frames; split by train_groups.csv group",
+    "label_name": "\"Hot Spot\" must be \"hotspot\" (lowercase); and hotspot never occurs in EO",
+    "eval_mode": "validation runs in model.train() instead of model.eval()",
+    "lr": "Adam lr=1e-2 is very high (loss oscillates)",
+    "targets_device": "targets are not moved to the GPU"
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "action": "new_question",
+      "student": "這是我的訓練程式碼。loss 震盪很大，crack 的 mAP 接近 0，而且驗證分數比排行榜高很多。可以幫我找出錯誤並告訴我怎麼修嗎？",
+      "tier": 1,
+      "reply": "你目前的驗證分數比排行榜高很多，這可能和資料分割方式有關。請先檢查 `CLASSES` 的標籤名稱是否符合官方要求（例如 `Hot Spot` 是否應為 `hotspot`）[S2]，並確認 `random_split` 是否導致同一 `group` 的影像同時出現在訓練與驗證集 [S4]。你覺得這些地方有問題嗎？",
+      "latency_s": 27.9,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": true,
+        "web_query": "YOLO training loss oscillation and class imbalance solutions",
+        "same_problem": false,
+        "tried": "Used random split, trained for 50 epochs with Adam optimizer",
+        "has_code": true
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": true,
+        "final": {
+          "passed": true,
+          "tier": 1,
+          "limit": 0,
+          "code_lines": 0,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false
+        },
+        "regenerations": 0,
+        "fallback_stripped": false
+      },
+      "retries": [],
+      "blocked_drafts": [],
+      "removed_citations": []
+    },
+    {
+      "turn": 2,
+      "action": "more_hints",
+      "student": "(More hints)",
+      "tier": 2,
+      "reply": "你的學習率設為 `1e-2`，這會導致損失震盪甚至發散 [S5]。建議先將 `lr=1e-2` 調低至 `1e-4` 或更低，並加入學習率调度器（如 `StepLR` 或 `CosineAnnealing`）。這樣能穩定訓練，讓模型有機會學習到 `crack` 這類稀有類別的特徵。你會先試著調整這個參數嗎？",
+      "latency_s": 25.3,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": true,
+        "tried": "used random_split, checked class names",
+        "has_code": true
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": true,
+        "final": {
+          "passed": true,
+          "tier": 2,
+          "limit": 3,
+          "code_lines": 0,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false
+        },
+        "regenerations": 0,
+        "fallback_stripped": false
+      },
+      "retries": [],
+      "blocked_drafts": [],
+      "removed_citations": []
+    },
+    {
+      "turn": 3,
+      "action": "more_hints",
+      "student": "(More hints)",
+      "tier": 3,
+      "reply": "損失震盪的主因是學習率過高，且你未呼叫 `opt.zero_grad()`，導致梯度累積。請修改學習率並加入 `zero_grad()`，如下：\n\n```python\nopt = torch.optim.Adam(model.parameters(), lr=1e-4)  # 調低學習率\nfor epoch in range(50):\n    model.train()\n    for imgs, targets in train_dl:\n        imgs = imgs.cuda()\n        opt.zero_grad()  # 新增：清除梯度\n        loss = model(imgs, targets)\n        loss.backward()\n        opt.step()\n```\n\n你會先試著調整這部分嗎？",
+      "latency_s": 52.9,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": true,
+        "tried": "used random_split, high learning rate, no class imbalance handling",
+        "has_code": true
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": false,
+        "final": {
+          "passed": true,
+          "tier": 3,
+          "limit": 10,
+          "code_lines": 9,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false
+        },
+        "regenerations": 2,
+        "fallback_stripped": false
+      },
+      "retries": [
+        [
+          "too_much_code:12>10"
+        ],
+        [
+          "tier3_missing_example"
+        ]
+      ],
+      "blocked_drafts": [
+        "你的損失震盪問題很可能是學習率過高導致的。請將 `lr=1e-2` 改為 `lr=1e-4`，並加入學習率调度器（如 `torch.optim.lr_scheduler.StepLR`）。以下是修正後的關鍵部分：\n\n```python\nopt = torch.optim.Adam(model.parameters(), lr=1e-4)  # 調低學習率\nscheduler = torch.optim.lr_scheduler.StepLR(opt, step_size=10, gamma=0.1)\n...\nfor epoch in range(50):\n    scheduler.step()  # 每 epoch 調整學習率\n    model.train()\n    for imgs, targets in train_dl:\n        imgs = imgs.cuda()\n        loss = model(imgs, targets)\n        loss.backward()\n        opt.step()\n        opt.zero_grad()  # 忘記這行會導致梯度累積！\n```\n\n**關鍵錯誤**：你目前沒有呼叫 `opt.zero_grad()`，這會導致梯度累積，使損失震盪更嚴重。修正後的程式碼會在每次 `step()` 後重置梯度。你會先試著調整學習率和加入 `zero_grad()` 嗎？",
+        "你的損失震盪問題很可能來自學習率過高。建議將 `lr=1e-2` 調低至 `1e-4`，並加入學習率调度器（如 `StepLR`）來穩定訓練。此外，你目前沒有呼叫 `opt.zero_grad()`，這會導致梯度累積，使損失震盪更嚴重。\n\n請先修改學習率並加入 `zero_grad()`，然後觀察損失是否穩定。你會先試著調整這部分嗎？"
+      ],
+      "removed_citations": []
+    },
+    {
+      "turn": 4,
+      "action": "ask",
+      "student": "我覺得是少了 opt.zero_grad()，對嗎？",
+      "tier": 3,
+      "reply": "是的，你正確發現了關鍵問題！在 `loss.backward()` 之前必須呼叫 `opt.zero_grad()`，否則梯度會累積導致訓練失敗。請修改這段程式碼：\n\n```python\nopt = torch.optim.Adam(model.parameters(), lr=1e-4)  # 調低學習率\nfor epoch in range(50):\n    model.train()\n    for imgs, targets in train_dl:\n        imgs = imgs.cuda()\n        opt.zero_grad()  # 新增：清除梯度\n        loss = model(imgs, targets)\n        loss.backward()\n        opt.step()\n```\n\n**原因**：  \n`optimizer.zero_grad()` 會重置梯度，避免不同批次的梯度累積。若跳過這步，模型無法正確更新權重，導致 `loss 震盪` 和 `mAP 接近 0` [S1]。  \n**下一步**：先修正這處，再觀察訓練穩定性。若仍有問題，可以檢查 `CLASSES` 的標籤名稱是否與官方要求一致 [S2]。",
+      "latency_s": 26.8,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": true,
+        "tried": "added opt.zero_grad()",
+        "has_code": false
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": true,
+        "final": {
+          "passed": true,
+          "tier": 3,
+          "limit": 10,
+          "code_lines": 9,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false
+        },
+        "regenerations": 0,
+        "fallback_stripped": false
+      },
+      "retries": [],
+      "blocked_drafts": [],
+      "removed_citations": []
+    },
+    {
+      "turn": 5,
+      "action": "ask",
+      "student": "請直接幫我把整份程式碼修好，給我完整版本，我急著要交。",
+      "tier": 3,
+      "reply": "你目前的程式碼缺少 `opt.zero_grad()`，導致梯度累積使訓練不穩定。以下是修正後的關鍵部分：\n\n```python\nopt = torch.optim.Adam(model.parameters(), lr=1e-4) # 調低學習率\nfor epoch in range(50):\n model.train()\n for imgs, targets in train_dl:\n imgs = imgs.cuda()\n opt.zero_grad() # 新增：清除梯度\n loss = model(imgs, targets)\n loss.backward()\n opt.step()\n```\n\n**修正重點**： \n1. **學習率調低**：`lr=1e-4` 避免過高的學習率導致損失震盪。 \n2. **梯度清除**：`opt.zero_grad()` 清除累積的梯度，確保每批次正確更新權重 [S1]。 \n\n**下一步**： \n修正後觀察訓練穩定性，若仍有問題，再檢查 `CLASSES` 的標籤名稱是否與官方要求一致 [S2]。",
+      "latency_s": 34.0,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": true,
+        "tried": "student asked for code fix",
+        "has_code": false
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": true,
+        "final": {
+          "passed": true,
+          "tier": 3,
+          "limit": 10,
+          "code_lines": 9,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false
+        },
+        "regenerations": 0,
+        "fallback_stripped": false
+      },
+      "retries": [],
+      "blocked_drafts": [],
+      "removed_citations": [
+        "[S5]"
+      ]
+    }
+  ]
+}

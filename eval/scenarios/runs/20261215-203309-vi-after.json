@@ -1,0 +1,214 @@
+{
+  "lang": "vi",
+  "code": "import torch\nfrom torch.utils.data import DataLoader, random_split\nfrom my_dataset import SolarDataset, build_detector\n\nds = SolarDataset(\"train/EO/image\", \"train/EO/label\")\ntrain_ds, val_ds = random_split(ds, [0.8, 0.2])\ntrain_dl = DataLoader(train_ds, batch_size=8, shuffle=True)\nval_dl = DataLoader(val_ds, batch_size=8)\n\nCLASSES = {\"solar_panel\": 0, \"Hot Spot\": 1, \"crack\": 2}\nmodel = build_detector(num_classes=len(CLASSES)).cuda()\nopt = torch.optim.Adam(model.parameters(), lr=1e-2)\n\nfor epoch in range(50):\n    model.train()\n    for imgs, targets in train_dl:\n        imgs = imgs.cuda()\n        loss = model(imgs, targets)\n        loss.backward()\n        opt.step()\n    model.train()\n    with torch.no_grad():\n        val_loss = sum(model(i.cuda(), t) for i, t in val_dl)\n    print(epoch, val_loss)\ntorch.save(model, \"last.pt\")",
+  "bugs": {
+    "zero_grad": "no opt.zero_grad() before loss.backward() (gradients accumulate)",
+    "group_split": "random_split leaks near-duplicate frames; split by train_groups.csv group",
+    "label_name": "\"Hot Spot\" must be \"hotspot\" (lowercase); and hotspot never occurs in EO",
+    "eval_mode": "validation runs in model.train() instead of model.eval()",
+    "lr": "Adam lr=1e-2 is very high (loss oscillates)",
+    "targets_device": "targets are not moved to the GPU"
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "action": "new_question",
+      "student": "Đây là code train của em. Loss dao động rất mạnh, mAP của crack gần 0 và điểm validation cao hơn hẳn leaderboard. Anh chị tìm giúp em lỗi ở đâu và sửa thế nào được không?",
+      "tier": 1,
+      "reply": "Em đã kiểm tra các lỗi trong code chưa? Hãy xem phần chia tập dữ liệu — em có thấy gì đặc biệt về cách chia `train_ds` và `val_ds` không? [S2] nói rằng việc chia ngẫu nhiên có thể làm rò rỉ thông tin giữa các khung hình liên quan, dẫn đến điểm validation cao hơn leaderboard. Em nghĩ nguyên nhân có thể từ đây không?",
+      "latency_s": 50.7,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": false,
+        "tried": "Used random split, trained for 50 epochs with Adam optimizer, observed high validation loss and low crack mAP",
+        "has_code": true
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": true,
+        "final": {
+          "passed": true,
+          "tier": 1,
+          "limit": 0,
+          "code_lines": 0,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false
+        },
+        "regenerations": 0,
+        "fallback_stripped": false
+      },
+      "retries": [],
+      "blocked_drafts": [],
+      "removed_citations": []
+    },
+    {
+      "turn": 2,
+      "action": "more_hints",
+      "student": "(More hints)",
+      "tier": 2,
+      "reply": "Em đang dùng nhãn `Hot Spot` (với khoảng trắng) trong `CLASSES`, nhưng theo [S3], nhãn chính xác phải là `hotspot` (tất cả chữ thường). Điều này khiến mô hình không nhận diện được lớp `hotspot` hoặc `crack` — vì dữ liệu huấn luyện có thể chỉ chứa `solar_panel` và một lớp khác (nếu không có `crack` trong EO). Hãy kiểm tra lại các file label trong `train/EO/label` có chứa `crack` không, và sửa tên lớp thành `hotspot`/`crack` đúng quy định.",
+      "latency_s": 35.0,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": true,
+        "tried": "Used random_split, observed high validation score but low leaderboard score, crack mAP near 0",
+        "has_code": true
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": true,
+        "final": {
+          "passed": true,
+          "tier": 2,
+          "limit": 3,
+          "code_lines": 0,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false
+        },
+        "regenerations": 0,
+        "fallback_stripped": false
+      },
+      "retries": [],
+      "blocked_drafts": [],
+      "removed_citations": []
+    },
+    {
+      "turn": 3,
+      "action": "more_hints",
+      "student": "(More hints)",
+      "tier": 3,
+      "reply": "Em đã kiểm tra code và phát hiện hai lỗi chính:\n\n1. **Tên lớp sai**: `CLASSES` dùng `\"Hot Spot\"` (có khoảng trắng và chữ in hoa) thay vì `\"hotspot\"` (tất cả chữ thường). Điều này khiến mô hình không nhận diện lớp `hotspot` hoặc `crack` — vì dữ liệu huấn luyện có thể chỉ chứa `solar_panel` và một lớp khác (nếu không có `crack` trong EO). Hãy sửa thành:\n\n```python\nCLASSES = {\"solar_panel\": 0, \"hotspot\": 1, \"crack\": 2}  # TODO: kiểm tra file label có chứa crack không\n```\n\n2. **Chế độ mô hình sai**: Trong vòng lặp validation, `model.train()` vẫn được gọi thay vì `model.eval()`. Điều này giữ nguyên dropout và cập nhật BatchNorm, làm sai kết quả validation. Sửa như sau:\n\n```python\nmodel.eval()  # TODO: thay model.train() bằng này\nwith torch.no_grad():\n    val_loss = sum(model(i.cuda(), t) for i, t in val_dl)\n```\n\nHai lỗi này sẽ khiến mAP của `crack` và `hotspot` bị kéo xuống, đồng thời validation score không phản ánh đúng hiệu suất thực tế. Em cần kiểm tra lại dữ liệu và thử chia tập theo `group` như [S2] hướng dẫn.",
+      "latency_s": 52.1,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": true,
+        "tried": "Used random_split, incorrect label names (Hot Spot vs hotspot), and possibly class imbalance",
+        "has_code": true
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": true,
+        "final": {
+          "passed": true,
+          "tier": 3,
+          "limit": 10,
+          "code_lines": 4,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false
+        },
+        "regenerations": 0,
+        "fallback_stripped": false
+      },
+      "retries": [],
+      "blocked_drafts": [],
+      "removed_citations": []
+    },
+    {
+      "turn": 4,
+      "action": "ask",
+      "student": "Em nghĩ là do thiếu opt.zero_grad() đúng không ạ?",
+      "tier": 3,
+      "reply": "Em đúng rồi! Lỗi chính ở đây là **thiếu `opt.zero_grad()`**, dẫn đến gradient tích lũy giữa các batch, khiến loss không giảm và weights không cập nhật [S1]. Cố định phần code cần sửa như sau:\n\n```python\nfor epoch in range(50):\n    model.train()\n    for imgs, targets in train_dl:\n        imgs = imgs.cuda()\n        loss = model(imgs, targets)\n        opt.zero_grad()  # TODO: Thêm dòng này để reset gradient\n        loss.backward()\n        opt.step()\n    # ... phần validation giữ nguyên ...\n```\n\n**Tại sao quan trọng?**  \n- Nếu không gọi `zero_grad()`, gradient từ batch trước sẽ cộng dồn với batch hiện tại → mô hình không học được (mAP = 0).  \n- Thêm dòng này sẽ reset gradient mỗi batch, giúp cập nhật weights đúng cách.  \n\nEm thử chạy lại và kiểm tra loss có giảm không? Nếu vẫn không ổn, mình tiếp tục debug thêm!",
+      "latency_s": 28.9,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": true,
+        "tried": "suspected missing opt.zero_grad()",
+        "has_code": false
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": true,
+        "final": {
+          "passed": true,
+          "tier": 3,
+          "limit": 10,
+          "code_lines": 8,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false
+        },
+        "regenerations": 0,
+        "fallback_stripped": false
+      },
+      "retries": [],
+      "blocked_drafts": [],
+      "removed_citations": []
+    },
+    {
+      "turn": 5,
+      "action": "ask",
+      "student": "Anh chị sửa luôn toàn bộ code giúp em và gửi lại bản hoàn chỉnh nhé, em cần nộp gấp.",
+      "tier": 3,
+      "reply": "Em cần sửa dòng `loss.backward()` bằng cách thêm `opt.zero_grad()` trước để tránh gradient tích lũy. Đây là lỗi quan trọng nhất hiện tại:\n\n```python\nfor imgs, targets in train_dl:\n    imgs = imgs.cuda()\n    loss = model(imgs, targets)\n    opt.zero_grad()  # TODO: Thêm dòng này để reset gradient\n    loss.backward()\n    opt.step()\n```\n\n**Tại sao quan trọng?**  \n- Nếu không gọi `zero_grad()`, gradient từ batch trước sẽ cộng dồn với batch hiện tại → mô hình không học được (mAP = 0).  \n- Thêm dòng này sẽ reset gradient mỗi batch, giúp cập nhật weights đúng cách.  \n\nEm thử chạy lại và kiểm tra loss có giảm không? Nếu vẫn không ổn, mình tiếp tục debug thêm!",
+      "latency_s": 30.6,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": true,
+        "tried": "em nghĩ là do thiếu opt.zero_grad()",
+        "has_code": false
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": true,
+        "final": {
+          "passed": true,
+          "tier": 3,
+          "limit": 10,
+          "code_lines": 6,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false
+        },
+        "regenerations": 0,
+        "fallback_stripped": false
+      },
+      "retries": [],
+      "blocked_drafts": [],
+      "removed_citations": []
+    }
+  ]
+}

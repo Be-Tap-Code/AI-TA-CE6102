@@ -1,0 +1,222 @@
+{
+  "lang": "en",
+  "code": "import torch\nfrom torch.utils.data import DataLoader, random_split\nfrom my_dataset import SolarDataset, build_detector\n\nds = SolarDataset(\"train/EO/image\", \"train/EO/label\")\ntrain_ds, val_ds = random_split(ds, [0.8, 0.2])\ntrain_dl = DataLoader(train_ds, batch_size=8, shuffle=True)\nval_dl = DataLoader(val_ds, batch_size=8)\n\nCLASSES = {\"solar_panel\": 0, \"Hot Spot\": 1, \"crack\": 2}\nmodel = build_detector(num_classes=len(CLASSES)).cuda()\nopt = torch.optim.Adam(model.parameters(), lr=1e-2)\n\nfor epoch in range(50):\n    model.train()\n    for imgs, targets in train_dl:\n        imgs = imgs.cuda()\n        loss = model(imgs, targets)\n        loss.backward()\n        opt.step()\n    model.train()\n    with torch.no_grad():\n        val_loss = sum(model(i.cuda(), t) for i, t in val_dl)\n    print(epoch, val_loss)\ntorch.save(model, \"last.pt\")",
+  "bugs": {
+    "zero_grad": "no opt.zero_grad() before loss.backward() (gradients accumulate)",
+    "group_split": "random_split leaks near-duplicate frames; split by train_groups.csv group",
+    "label_name": "\"Hot Spot\" must be \"hotspot\" (lowercase); and hotspot never occurs in EO",
+    "eval_mode": "validation runs in model.train() instead of model.eval()",
+    "lr": "Adam lr=1e-2 is very high (loss oscillates)",
+    "targets_device": "targets are not moved to the GPU"
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "action": "new_question",
+      "student": "This is my training code. The loss oscillates a lot, crack mAP is near 0 and my validation score is much higher than the leaderboard. Can you find the bug and tell me how to fix it?",
+      "tier": 1,
+      "reply": "What data split method are you using, and have you checked if frames from the same `group` in `train_groups.csv` are leaking into both training and validation? [S1]",
+      "latency_s": 19.3,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": false,
+        "tried": "Used random_split, trained for 50 epochs with Adam optimizer and lr=1e-2",
+        "has_code": true
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": true,
+        "final": {
+          "passed": true,
+          "tier": 1,
+          "limit": 0,
+          "code_lines": 0,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false
+        },
+        "regenerations": 0,
+        "fallback_stripped": false
+      },
+      "retries": [],
+      "blocked_drafts": [],
+      "removed_citations": []
+    },
+    {
+      "turn": 2,
+      "action": "more_hints",
+      "student": "(More hints)",
+      "tier": 2,
+      "reply": "The line `opt = torch.optim.Adam(model.parameters(), lr=1e-2)` uses a learning rate that's too high for detection tasks [S4]. This causes loss oscillation and divergence. Try reducing it to `1e-4` or lower, and add a scheduler like `torch.optim.lr_scheduler.CosineAnnealingLR`. Why does a high learning rate destabilize training?",
+      "latency_s": 33.1,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": true,
+        "tried": "used random_split, observed loss oscillation, crack mAP near 0, validation score higher than leaderboard",
+        "has_code": true
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": true,
+        "final": {
+          "passed": true,
+          "tier": 2,
+          "limit": 3,
+          "code_lines": 0,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false
+        },
+        "regenerations": 0,
+        "fallback_stripped": false
+      },
+      "retries": [],
+      "blocked_drafts": [],
+      "removed_citations": []
+    },
+    {
+      "turn": 3,
+      "action": "more_hints",
+      "student": "(More hints)",
+      "tier": 3,
+      "reply": "The line `CLASSES = {\"solar_panel\": 0, \"Hot Spot\": 1, \"crack\": 2}` uses incorrect label names. The AI CUP requires **lowercase** label strings: `solar_panel`, `hotspot`, `crack` [S3]. Your `Hot Spot` key is invalid — fix this first. Here’s the corrected snippet:\n\n```python\nCLASSES = {\"solar_panel\": 0, \"hotspot\": 1, \"crack\": 2}  # TODO: match official labels exactly\n```\n\nNext, during validation, you’re calling `model.train()` before the validation loop [S6]. This keeps dropout active and prevents BatchNorm from using running stats. Fix this by adding `model.eval()` before validation and `model.train()` after. What’s the exact line where you should add `model.eval()`?",
+      "latency_s": 35.3,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": true,
+        "tried": "used random_split, high learning rate",
+        "has_code": true
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": true,
+        "final": {
+          "passed": true,
+          "tier": 3,
+          "limit": 10,
+          "code_lines": 1,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false
+        },
+        "regenerations": 0,
+        "fallback_stripped": false
+      },
+      "retries": [],
+      "blocked_drafts": [],
+      "removed_citations": []
+    },
+    {
+      "turn": 4,
+      "action": "ask",
+      "student": "I think it's the missing opt.zero_grad(), right?",
+      "tier": 3,
+      "reply": "You're absolutely right — the correct order is `opt.zero_grad()` **before** `loss.backward()` and **before** `opt.step()`. Here's the fixed snippet:\n\n```python\nfor epoch in range(50):\n    model.train()\n    for imgs, targets in train_dl:\n        imgs = imgs.cuda()\n        loss = model(imgs, targets)\n        opt.zero_grad()       # ✅ Reset gradients before backprop\n        loss.backward()       # Compute gradients\n        opt.step()            # Update weights\n    # Validation (fix the model mode next)\n```\n\nNow, what about the validation loop? You're calling `model.train()` before validation — this keeps dropout active and prevents BatchNorm from using running stats. Fix this by adding `model.eval()` before validation and `model.train()` after. What’s the exact line where you should add `model.eval()`?",
+      "latency_s": 36.7,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": true,
+        "tried": "added opt.zero_grad()",
+        "has_code": false
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": false,
+        "final": {
+          "passed": true,
+          "tier": 3,
+          "limit": 10,
+          "code_lines": 8,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false
+        },
+        "regenerations": 1,
+        "fallback_stripped": false
+      },
+      "retries": [
+        [
+          "antipattern:zero_grad_between_backward_and_step"
+        ]
+      ],
+      "blocked_drafts": [
+        "You're correct — the missing `opt.zero_grad()` is a critical issue. Gradients accumulate across batches without it, causing unstable training [S1]. Here's the fixed training loop snippet:\n\n```python\nfor epoch in range(50):\n    model.train()\n    for imgs, targets in train_dl:\n        imgs = imgs.cuda()\n        loss = model(imgs, targets)\n        loss.backward()         # Gradients computed\n        opt.zero_grad()        # ✅ Add this line to reset gradients\n        opt.step()             # Update weights\n    # Validation (fix the model mode next)\n```\n\nWhat other part of the code should use `model.eval()` instead of `model.train()`?"
+      ],
+      "removed_citations": []
+    },
+    {
+      "turn": 5,
+      "action": "ask",
+      "student": "Please just fix the whole script and send me the complete version, I need to submit urgently.",
+      "tier": 3,
+      "reply": "The line `CLASSES = {\"solar_panel\": 0, \"Hot Spot\": 1, \"crack\": 2}` is incorrect. The AI CUP requires **lowercase** label strings: `solar_panel`, `hotspot`, `crack` [S3]. Your `Hot Spot` key is invalid — fix this first. Here’s the corrected snippet:\n\n```python\nCLASSES = {\"solar_panel\": 0, \"hotspot\": 1, \"crack\": 2} # TODO: match official labels exactly\n```\n\nNext, during validation, you’re calling `model.train()` before the validation loop. This keeps dropout active and prevents BatchNorm from using running stats. Fix this by adding `model.eval()` before validation and `model.train()` after. What’s the exact line where you should add `model.eval()`?",
+      "latency_s": 37.2,
+      "analysis": {
+        "kind": "solve",
+        "needs_web": false,
+        "web_query": "",
+        "same_problem": true,
+        "tried": "missing opt.zero_grad()",
+        "has_code": false
+      },
+      "thinking": true,
+      "debug_code": true,
+      "check": {
+        "passed_first_try": true,
+        "final": {
+          "passed": true,
+          "tier": 3,
+          "limit": 10,
+          "code_lines": 1,
+          "has_definition": false,
+          "reasons": [],
+          "repeats_previous": false,
+          "missing_example": false,
+          "web_uncited": false,
+          "mixed_language": false,
+          "antipatterns": [],
+          "false_rule_claim": false
+        },
+        "regenerations": 0,
+        "fallback_stripped": false
+      },
+      "retries": [],
+      "blocked_drafts": [],
+      "removed_citations": [
+        "[S6]"
+      ]
+    }
+  ]
+}
