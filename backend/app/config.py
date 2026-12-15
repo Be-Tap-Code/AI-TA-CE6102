@@ -75,6 +75,12 @@ class Settings(BaseSettings):
     check_max_retries: int = 2
     history_turns: int = 6
 
+    # --- critic / rewriter ---
+    critic_enabled: bool = True
+    critic_max_tokens: int = 700  # JSON answer only; the thinking budget is added by llm.chat
+    rewrite_max_tokens: int = 1200
+    critic_temperature: float = 0.2
+
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
     def model_post_init(self, __context) -> None:  # noqa: D401

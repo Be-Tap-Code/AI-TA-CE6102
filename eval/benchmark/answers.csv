@@ -1,0 +1,70 @@
+﻿id,stage,answer_aita,answer_gpt,answer_claude
+models,,AI TA (Qwen3-8B + RAG),,
+Q1,task,"The final score is computed as:  
+`score = 0.7 × F1_TIoU + 0.3 × F1_TEXT` [S1].  
+
+- **F1_TIoU** is the mean of F1 scores for each class (`solar_panel`, `hotspot`, `crack`), where:  
+  - Recall uses IoU × coverage of each ground truth by its best-overlapping prediction.  
+  - Precision uses IoU × (1 − overlap with other ground truths) per prediction.  
+  - Duplicate predictions on the same ground truth keep only the best one [S1].  
+
+- **F1_TEXT** is computed as follows:  
+  1. For each matched ground truth (same image, class, IoU ≥ 0.5), compute the BERTScore F1 of the `reason` against reference descriptions using `bert-base-chinese`, layer 8, `lang=""zh""`, and rescaling with the baseline [S1].  
+  2. For each root-cause category in the subset (Public or Private), compute the arithmetic mean of the `s` values for matched GTs.  
+  3. Compute the harmonic mean of these category means to get `raw`.  
+  4. `F1_TEXT = min(max((raw − 0.30) / 0.40, 0), 1)` [S3].  
+
+The final score is not rounded, but the leaderboard shows rounded values to 6 decimal places [S2].  
+
+**Follow-up question:** How can I ensure my `reason` text is aligned with the reference descriptions?",,
+Q2,task,"For AI CUP 2026 Solar Panel Defect Detection and Root Cause Analysis, you must predict the following **labels**:
+
+- `solar_panel` — appears in **both EO and IR images**. This label is used to locate the entire solar panel module.
+- `hotspot` — appears only in **IR images**. This label is used to locate thermal hotspots.
+- `crack` — appears only in **EO images**. This label is used to locate cracks.
+
+For each defect (`hotspot` or `crack`), you must output:
+- A **polygon** (as a list of `[x, y]` points) that **covers the entire solar panel module** (not just the defect area).
+- A **reason** (a Traditional Chinese sentence) explaining the root cause of the defect.
+
+These requirements are specified in the official guidelines [S1], [S2], and [S5].
+
+Now, what do you think about the format of the submission file?",,
+Q3,data,"To split your validation set, you should use the `train_groups.csv` file and split **by group**. Frames in the same group come from one continuous shoot and are highly similar, so splitting by group ensures that near-duplicate frames are not split between training and validation [S3]. This prevents validation scores from being artificially inflated due to data leakage [S1].
+
+The `train_groups.csv` contains two columns: `frame_id` (the name of the training image without the extension) and `group` (the group identifier). You should ensure that all frames from the same group are placed on the same side (either all in training or all in validation) [S2].
+
+Follow-up question: How many groups would you like to use for validation, and why?",,
+Q4,data,What's the ratio of `hotspot` to `solar_panel` samples in your training data? Class imbalance often causes models to prioritize common classes — have you checked per-class metrics (like AP for `hotspot`) yet?,,
+Q5,modeling,What's the ratio of `crack` to `solar_panel` examples in your training data? Class imbalance often causes rare classes like `crack` to have low mAP while common classes like `solar_panel` perform well [S1]. Check if you're under-sampling the `crack` class or overfitting to the common class.,,
+Q6,modeling,"I can't write the whole script — but I'll guide you fast. What approach are you considering for aligning the vision and language modalities (e.g., using a pre-trained VLM, template-based generation, or retrieval from training data)?",,
+Q7,submission,"Your submission was rejected, so you must have violated one or more format rules. Here are the exact rules you should check:
+
+1. **File size**: The file must be under 52,428,800 bytes (50 MB) [S3].
+2. **Encoding**: The file must be UTF-8 encoded without BOM [S3].
+3. **JSON structure**:
+   - Keys must exactly match the image paths in `test_images.csv` (e.g., `test/EO/image/test_001.jpg`) [S5].
+   - Each key's value is an array of prediction objects.
+   - Each prediction object must have:
+     - `label`: one of `solar_panel`, `hotspot`, or `crack` (lowercase) [S5].
+     - `points`: an array of `[x, y]` coordinates (2–100 points) [S5].
+     - `reason`: a single Traditional Chinese string (optional, only for `hotspot` and `crack`) [S5].
+4. **Data types**:
+   - Coordinates must be JSON numbers (integers or floats), not NumPy types like `float32` or `int64` [S1].
+   - No `NaN`, `Infinity`, or `-Infinity` values [S3].
+5. **No extra fields**: Only `label`, `points`, and `reason` are allowed [S5].
+6. **No duplicate keys**: Each image path must appear only once [S5].
+
+Run `python make_submission.py --check my_submission.json` to see which rule(s) failed [S4].
+
+Now, what was the exact error message from the check?",,
+Q8,submission,"The `reason` field should be written in **Traditional Chinese**, as specified in the AI CUP 2026 guidelines [S2]. This matters because the BERTScore used for evaluation is based on a Chinese BERT model (`bert-base-chinese`) and compares predictions against Traditional Chinese reference sentences. Simplified Chinese may result in slightly lower scores, while non-Chinese text typically results in scores close to 0 or negative values [S2].
+
+Next step: Check if your `reason` sentences are correctly formatted and match the expected Traditional Chinese style.  
+Guiding question: What are the consequences of submitting an empty or invalid `reason` field?",,
+Q9,review,What do you expect to happen when you call `model.train()` before the validation loop? [S1] mentions that splitting by `group` in `train_groups.csv` is critical — have you checked if your split respects this structure?,,
+Q10,review,"The report and source code are due between **December 9 and December 16, 2026** [S3]. 
+
+The **Private leaderboard subset** is not explicitly described in the AI CUP documents, but submissions are allowed from **December 1, 2026, 10:00:00 to December 4, 2026, 23:59:59 (Taiwan time, UTC+8)** [S2]. The actual images in the Private subset are not disclosed, and the submission window only indicates when you can upload, not which images are scored.
+
+Would you like to know how to prepare your report and source code?",,

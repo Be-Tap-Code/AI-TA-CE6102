@@ -183,21 +183,38 @@ def _wait_public(url: str, timeout_s: int = 120) -> None:
     log("public URL not confirmed reachable yet; publishing anyway")
 
 
+TUNNELS: dict = {}  # port -> {"proc": Popen, "url": str}
+
+
 def start_tunnel(port: int) -> str:
     for opener in (_cloudflared, _localhost_run):
         url, proc = opener(port)
         if url:
-            TUNNEL.update(proc=proc, port=port, url=url)
-            log(f"tunnel up via {opener.__name__.strip('_')}: {url}")
+            TUNNEL.update(proc=proc, port=port, url=url)  # last opened (single-tunnel services)
+            TUNNELS[port] = {"proc": proc, "url": url}
+            log(f"tunnel up via {opener.__name__.strip('_')} (port {port}): {url}")
             _wait_public(url)
             return url
     raise RuntimeError("no tunnel could be opened (see the log above)")
 
 
-def serve_forever(public_url: str, server_alive, last_activity) -> None:
-    """Blocks until a stop condition. last_activity() -> unix time of the last request."""
-    ntfy_publish(CONFIG["ntfy_topic"], public_url)
-    log(f"published {public_url} to ntfy topic (service={CONFIG['service']})")
+def serve_forever(public_url: str, server_alive, last_activity, targets: list | None = None) -> None:
+    """Blocks until a stop condition. last_activity() -> unix time of the last request.
+
+    targets: optional [(port, ntfy_topic), ...] for services with several tunnels
+    (start_tunnel() must already have been called for every port). Default: the
+    single tunnel, published to CONFIG["ntfy_topic"]."""
+    if targets is None:
+        targets = [(TUNNEL["port"], CONFIG["ntfy_topic"])]
+        TUNNELS.setdefault(TUNNEL["port"], {"proc": TUNNEL["proc"], "url": public_url})
+    topics = {int(port): topic for port, topic in targets}
+
+    def publish_all() -> None:
+        for port, topic in topics.items():
+            ntfy_publish(topic, TUNNELS[port]["url"])
+
+    publish_all()
+    log(f"published {[(p, TUNNELS[p]['url']) for p in topics]} to ntfy (service={CONFIG['service']})")
     max_s = float(CONFIG["max_hours"]) * 3600
     idle_s = float(CONFIG["idle_minutes"]) * 60
     last_publish = time.time()
@@ -206,11 +223,13 @@ def serve_forever(public_url: str, server_alive, last_activity) -> None:
         now = time.time()
         if not server_alive():
             raise RuntimeError("server process died")
-        if TUNNEL["proc"] is not None and TUNNEL["proc"].poll() is not None:
-            log("tunnel died, reopening")
-            public_url = start_tunnel(TUNNEL["port"])
-            ntfy_publish(CONFIG["ntfy_topic"], public_url)
-            last_publish = now
+        for port, topic in topics.items():
+            proc = TUNNELS[port]["proc"]
+            if proc is not None and proc.poll() is not None:
+                log(f"tunnel for port {port} died, reopening")
+                start_tunnel(port)
+                ntfy_publish(topic, TUNNELS[port]["url"])
+                last_publish = now
         if ntfy_stop_requested(CONFIG["ctl_topic"]):
             log("stop requested via control topic")
             break
@@ -221,9 +240,10 @@ def serve_forever(public_url: str, server_alive, last_activity) -> None:
             log(f"idle for {CONFIG['idle_minutes']} min")
             break
         if now - last_publish > 300:
-            ntfy_publish(CONFIG["ntfy_topic"], public_url)
+            publish_all()
             last_publish = now
-    ntfy_publish(CONFIG["ntfy_topic"], "offline")
+    for topic in topics.values():
+        ntfy_publish(topic, "offline")
     log("shutting down")
 
 

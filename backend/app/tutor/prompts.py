@@ -240,6 +240,34 @@ FULL_SOLUTION_NOTE = (
 )
 
 
+def format_plan(plan) -> str:
+    """The per-turn TURN PLAN block from the planner (a TurnAnalysis); "" when it has nothing to add."""
+    if plan is None:
+        return ""
+    idea = (getattr(plan, "student_idea", "") or "").strip()
+    tried = list(getattr(plan, "tried", None) or [])
+    step = (getattr(plan, "next_step", "") or "").strip()
+    avoid = list(getattr(plan, "avoid", None) or [])
+    stuck = bool(getattr(plan, "stuck", False)) and not getattr(plan, "progress", False)
+    lines = []
+    if idea:
+        lines.append(f"- The student's own idea: {idea}. Acknowledge it and build your hint on it explicitly.")
+    if tried:
+        lines.append("- They already tried (do not suggest these again): " + "; ".join(tried) + ".")
+    if stuck and getattr(plan, "same_problem", True):
+        lines.append("- They are still stuck after your last reply: go further than last time and add something new.")
+    if step:
+        lines.append(f"- Move them to this next step (only this): {step}")
+    if avoid:
+        lines.append("- Already given earlier in this question (do not repeat or paraphrase): " + "; ".join(avoid) + ".")
+    if not lines:
+        return ""
+    return (
+        "(TURN PLAN, internal notes from your planner; never quote or mention them. The tier rules above still apply.\n"
+        + "\n".join(lines) + ")"
+    )
+
+
 def build_messages(
     *,
     question: str,
@@ -253,6 +281,7 @@ def build_messages(
     factual: bool = False,
     debug_code: bool = False,
     wants_full_solution: bool = False,
+    plan=None,
 ) -> list[dict]:
     system = SYSTEM_PROMPT.format(
         lang_name=LANG_NAMES.get(lang, LANG_NAMES["en"]),
@@ -288,6 +317,9 @@ def build_messages(
         user += "\n\n" + DEBUG_COMMON + " " + DEBUG_TIER[tier]
     if wants_full_solution:
         user += "\n\n" + FULL_SOLUTION_NOTE
+    plan_block = format_plan(plan)
+    if plan_block:
+        user += "\n\n" + plan_block
     user += "\n\n" + LANG_REMINDERS.get(lang, LANG_REMINDERS["en"])
     messages.append({"role": "user", "content": user})
     return messages

@@ -115,6 +115,7 @@ async def run(lang: str) -> list[dict]:
                 "analysis": rec.get("analysis"), "thinking": rec.get("thinking"), "debug_code": rec.get("debug_code"),
                 "check": rec.get("check"), "retries": [e["reasons"] for e in events if e["event"] == "retry"],
                 "blocked_drafts": rec.get("blocked_drafts"), "removed_citations": rec.get("removed_citations"),
+                "critic": rec.get("critic"), "tier_policy": rec.get("tier_policy"),
             })
             print(f"turn {i + 1} ({action}) tier={answer.get('tier')} {turns[-1]['latency_s']}s retries={turns[-1]['retries']}", flush=True)
     return turns
@@ -125,7 +126,7 @@ def to_markdown(lang: str, turns: list[dict]) -> str:
     lines += [f"- `{k}`: {v}" for k, v in BUGS.items()]
     for t in turns:
         lines += ["", f"## Turn {t['turn']} — {t['action']} (tier {t['tier']}, {t['latency_s']} s, thinking={t['thinking']}, debug_code={t['debug_code']})",
-                  f"**Student:** {t['student']}", "", f"retries: {t['retries']}", "", t["reply"] or ""]
+                  f"**Student:** {t['student']}", "", f"retries: {t['retries']}", "", f"critic: {((t.get('critic') or {}).get('critique') or {})} rewritten={(t.get('critic') or {}).get('rewritten')} tier_policy={t.get('tier_policy')}", "", t["reply"] or ""]
     return "\n".join(lines) + "\n"
 
 

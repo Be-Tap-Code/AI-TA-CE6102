@@ -512,3 +512,117 @@ def test_simplified_survivors_are_mapped_to_traditional(client, monkeypatch):
     events = _post(client, tid, "zh-TW", action="new_question", message="學習率怎麼調？")
     assert events["answer"]["content"] == "請檢查調度器有沒有更新？"
     assert events["answer"]["check"]["simplified_fixed"] is True
+
+
+def test_stuck_plan_on_ask_escalates_tier_and_logs_it(client, monkeypatch):
+    plans = iter([_analysis(), _analysis(same_problem=True, stuck=True, student_idea="split is wrong", next_step="count groups")])
+    seen: list = []
+
+    async def fake_analyze(*_a, **k):
+        seen.append(k)
+        return next(plans)
+
+    monkeypatch.setattr(pipeline, "analyze_turn", fake_analyze)
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT, TIER2], []))
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    first = _turn(client, tid, message="My val score is bad, where do I start?", lang="en")
+    assert dict(first)["state"]["tier"] == 1
+    second = _turn(client, tid, action="ask", message="still not working", lang="en")
+    states = [d for e, d in second if e == "state"]
+    assert [s["tier"] for s in states] == [1, 2] and states[1]["auto"] is True
+    answer = dict(second)["answer"]
+    assert answer["tier"] == 2 and answer["check"]["auto_escalated"] is True
+    assert [m["role"] for m in seen[1]["recent"]] == ["user", "assistant"]  # planner sees the turns of this question
+    rec = logger.read_records(tid)[-1]
+    assert rec["tier"] == 2 and rec["tier_policy"]["auto_escalated"] is True
+    assert rec["tier_policy"]["reason"] == "stuck_no_progress"
+    assert rec["analysis"]["stuck"] is True and rec["analysis"]["student_idea"] == "split is wrong"
+    thread = client.get(f"/api/threads/{tid}").json()
+    assert thread["tier"] == 2 and thread["messages"][2]["tier"] == 2
+
+
+def test_different_problem_plan_starts_new_question(client, monkeypatch):
+    plans = iter([_analysis(), _analysis(same_problem=False, kind="fact")])
+
+    async def fake_analyze(*_a, **_k):
+        return next(plans)
+
+    monkeypatch.setattr(pipeline, "analyze_turn", fake_analyze)
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT, TIER2], []))
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    _turn(client, tid, message="My val score is bad, where do I start?", lang="en")
+    ev = _turn(client, tid, action="ask", message="When is the deadline?", lang="en")
+    state = [d for e, d in ev if e == "state"][-1]
+    assert state["tier"] == 1 and state["question_no"] == 2 and state["auto"] is True
+    assert logger.read_records(tid)[-1]["tier_policy"]["reason"] == "new_problem"
+
+
+def test_critic_rewrites_a_leaking_draft(client, monkeypatch):
+    from app.config import settings
+    from app.tutor import critic as critic_mod
+
+    monkeypatch.setattr(settings, "critic_enabled", True)
+    seen = {}
+
+    async def fake_critique(**kw):
+        seen["critique"] = kw
+        return critic_mod.Critique(verdict="rewrite", leaks_solution=True, technical_errors=[], tier_violation="",
+                                   ungrounded=[], repeats_given=False, notes="gives the whole fix")
+
+    async def fake_rewrite(**kw):
+        seen["rewrite"] = kw
+        return "I won't write the whole fix. Look at where gradients are reset in your loop — what order do you see?"
+
+    monkeypatch.setattr(pipeline.critic, "critique", fake_critique)
+    monkeypatch.setattr(pipeline.critic, "rewrite", fake_rewrite)
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT], []))
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    events = _events(client.post(f"/api/threads/{tid}/turn",
+                                 json={"action": "new_question", "message": "Why is my loss unstable?", "stage": "modeling", "lang": "en"}))
+    names = [e for e, _ in events]
+    assert "critic" in names and "rewrite" in names
+    answer = dict(events)["answer"]
+    assert answer["content"].startswith("I won't write the whole fix")
+    assert answer["check"]["critic_rewritten"] is True and answer["check"]["critic_verdict"] == "rewrite"
+    assert seen["rewrite"]["critique"].leaks_solution
+    rec = logger.read_records(tid)[-1]
+    assert rec["critic"]["rewritten"] and rec["critic"]["critique"]["leaks_solution"]
+
+
+def test_critic_rewrite_that_breaks_code_rules_is_rejected(client, monkeypatch):
+    from app.config import settings
+    from app.tutor import critic as critic_mod
+
+    monkeypatch.setattr(settings, "critic_enabled", True)
+
+    async def fake_critique(**kw):
+        return critic_mod.Critique(verdict="rewrite", leaks_solution=False, technical_errors=["x"], tier_violation="",
+                                   ungrounded=[], repeats_given=False, notes="")
+
+    async def fake_rewrite(**kw):
+        return FULL_CODE  # 15 code lines at tier 1: must not replace the checked draft
+
+    monkeypatch.setattr(pipeline.critic, "critique", fake_critique)
+    monkeypatch.setattr(pipeline.critic, "rewrite", fake_rewrite)
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT], []))
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    answer = dict(_events(client.post(f"/api/threads/{tid}/turn",
+                                      json={"action": "new_question", "message": "help", "stage": "modeling", "lang": "en"})))["answer"]
+    assert answer["content"] == HINT and answer["check"]["critic_rewritten"] is False
+    assert logger.read_records(tid)[-1]["critic"]["rewrite_rejected"]
+
+
+def test_critic_unavailable_keeps_draft(client, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "critic_enabled", True)
+
+    async def none(**kw):
+        return None
+
+    monkeypatch.setattr(pipeline.critic, "critique", none)
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT], []))
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    answer = dict(_events(client.post(f"/api/threads/{tid}/turn",
+                                      json={"action": "new_question", "message": "help", "stage": "modeling", "lang": "en"})))["answer"]
+    assert answer["content"] == HINT and answer["check"]["critic_verdict"] is None

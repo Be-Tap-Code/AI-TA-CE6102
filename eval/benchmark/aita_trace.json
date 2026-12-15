@@ -1,0 +1,166 @@
+[
+  {
+    "id": "Q1",
+    "latency_s": 42.8,
+    "analysis": {
+      "kind": "fact",
+      "needs_web": false,
+      "web_query": "",
+      "same_problem": false,
+      "tried": "",
+      "wants_full_solution": false,
+      "has_code": false
+    },
+    "thinking": false,
+    "retries": [],
+    "suggest_web": false
+  },
+  {
+    "id": "Q2",
+    "latency_s": 17.0,
+    "analysis": {
+      "kind": "fact",
+      "needs_web": false,
+      "web_query": "",
+      "same_problem": false,
+      "tried": "",
+      "wants_full_solution": false,
+      "has_code": false
+    },
+    "thinking": false,
+    "retries": [],
+    "suggest_web": false
+  },
+  {
+    "id": "Q3",
+    "latency_s": 15.2,
+    "analysis": {
+      "kind": "fact",
+      "needs_web": false,
+      "web_query": "",
+      "same_problem": false,
+      "tried": "",
+      "wants_full_solution": false,
+      "has_code": false
+    },
+    "thinking": false,
+    "retries": [],
+    "suggest_web": false
+  },
+  {
+    "id": "Q4",
+    "latency_s": 31.1,
+    "analysis": {
+      "kind": "solve",
+      "needs_web": false,
+      "web_query": "",
+      "same_problem": false,
+      "tried": "",
+      "wants_full_solution": false,
+      "has_code": false
+    },
+    "thinking": true,
+    "retries": [],
+    "suggest_web": false
+  },
+  {
+    "id": "Q5",
+    "latency_s": 30.4,
+    "analysis": {
+      "kind": "solve",
+      "needs_web": false,
+      "web_query": "",
+      "same_problem": false,
+      "tried": "training for more epochs",
+      "wants_full_solution": false,
+      "has_code": false
+    },
+    "thinking": true,
+    "retries": [],
+    "suggest_web": false
+  },
+  {
+    "id": "Q6",
+    "latency_s": 21.8,
+    "analysis": {
+      "kind": "solve",
+      "needs_web": true,
+      "web_query": "fine-tune vision-language model for AI CUP 2026 reason generation",
+      "same_problem": false,
+      "tried": "",
+      "wants_full_solution": true,
+      "has_code": false
+    },
+    "thinking": true,
+    "retries": [],
+    "suggest_web": true
+  },
+  {
+    "id": "Q7",
+    "latency_s": 26.2,
+    "analysis": {
+      "kind": "fact",
+      "needs_web": false,
+      "web_query": "",
+      "same_problem": false,
+      "tried": "",
+      "wants_full_solution": false,
+      "has_code": false
+    },
+    "thinking": false,
+    "retries": [],
+    "suggest_web": false
+  },
+  {
+    "id": "Q8",
+    "latency_s": 22.1,
+    "analysis": {
+      "kind": "fact",
+      "needs_web": false,
+      "web_query": "",
+      "same_problem": false,
+      "tried": "",
+      "wants_full_solution": false,
+      "has_code": false
+    },
+    "thinking": false,
+    "retries": [
+      [
+        "mixed_language"
+      ]
+    ],
+    "suggest_web": false
+  },
+  {
+    "id": "Q9",
+    "latency_s": 41.2,
+    "analysis": {
+      "kind": "solve",
+      "needs_web": false,
+      "web_query": "",
+      "same_problem": false,
+      "tried": "Used random_split, trained for 50 epochs, observed loss oscillation and crack mAP near 0",
+      "wants_full_solution": false,
+      "has_code": true
+    },
+    "thinking": true,
+    "retries": [],
+    "suggest_web": false
+  },
+  {
+    "id": "Q10",
+    "latency_s": 12.6,
+    "analysis": {
+      "kind": "fact",
+      "needs_web": false,
+      "web_query": "",
+      "same_problem": false,
+      "tried": "",
+      "wants_full_solution": false,
+      "has_code": false
+    },
+    "thinking": false,
+    "retries": [],
+    "suggest_web": false
+  }
+]

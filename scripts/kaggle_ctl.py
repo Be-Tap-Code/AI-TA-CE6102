@@ -8,6 +8,7 @@ Run with the mandarin-speech2text env (kaggle CLI >= 2.2.5):
     python scripts/kaggle_ctl.py url llm           # latest public URL from ntfy + health check
     python scripts/kaggle_ctl.py stop llm          # ask the kernel to shut down (saves GPU quota)
     python scripts/kaggle_ctl.py quota
+    python scripts/kaggle_ctl.py up llm_embed      # account 2: judge LLM (<prefix>-llm-a2) + embeddings (<prefix>-embed)
 
 Keys are read from .kaggle/*.json and passed to the CLI through env vars of
 the child process only; they are never printed. Per-install secrets (ntfy
@@ -54,8 +55,19 @@ def resolve(service: str, account: str | None) -> tuple[str, str, str]:
     default = ACCOUNTS["services"][service]["default_account"]
     account = account or default
     username, _ = credentials(account)
-    topic = f"{local_config()['ntfy_prefix']}-{service}" + ("" if account == default else f"-{account}")
-    return account, f"{username}/ce6102-aita-{service}", topic
+    prefix = local_config()["ntfy_prefix"]
+    # llm_embed: this topic only carries the control channel (<topic>-ctl); the
+    # data topics are in service_topics()
+    topic = f"{prefix}-{service.replace('_', '-')}" + ("" if account == default else f"-{account}")
+    return account, f"{username}/ce6102-aita-{service.replace('_', '-')}", topic
+
+
+def service_topics(service: str) -> dict[str, str]:
+    """port -> ntfy topic for services that publish several URLs."""
+    if service == "llm_embed":
+        prefix = local_config()["ntfy_prefix"]
+        return {"8001": f"{prefix}-llm-a2", "8000": f"{prefix}-embed"}
+    return {}
 
 
 def kaggle(account: str, *args: str, check: bool = True) -> int:
@@ -77,6 +89,7 @@ def build(service: str, account: str, ref: str, topic: str) -> Path:
         "ntfy_topic": topic,
         "ctl_topic": f"{topic}-ctl",
         "api_key": cfg["api_key"],
+        **({"topics": service_topics(service)} if service_topics(service) else {}),
         "max_hours": svc["max_hours"],
         "idle_minutes": svc["idle_minutes"],
     }
@@ -92,7 +105,7 @@ def build(service: str, account: str, ref: str, topic: str) -> Path:
     (out / "server.py").write_text(code, encoding="utf-8")
     meta = {
         "id": ref,
-        "title": f"CE6102 AITA {service.upper()}",  # slugifies to the id
+        "title": f"CE6102 AITA {service.upper().replace('_', ' ')}",  # slugifies to the id
         "code_file": "server.py",
         "language": "python",
         "kernel_type": "script",
@@ -117,9 +130,9 @@ def ntfy_latest(topic: str) -> str | None:
     return messages[-1] if messages else None
 
 
-def health(service: str, url: str) -> str:
+def health(service: str, url: str, port: str | None = None) -> str:
     key = local_config()["api_key"]
-    path = "/v1/models" if service == "llm" else "/health"
+    path = "/v1/models" if service == "llm" or port == "8001" else "/health"
     try:
         resp = httpx.get(url + path, headers={"Authorization": f"Bearer {key}"}, timeout=20)
         return f"{resp.status_code} {resp.text[:200]}"
@@ -151,6 +164,12 @@ def main() -> None:
         kaggle(account, "kernels", "status", ref)
     elif args.command == "logs":
         kaggle(account, "kernels", "logs", ref, check=False)
+    elif args.command == "url" and service_topics(args.service):
+        for port, t in service_topics(args.service).items():
+            url = ntfy_latest(t)
+            print(f"{t} (port {port}) latest: {url}")
+            if url and url.startswith("http"):
+                print(f"  health: {health(args.service, url, port)}")
     elif args.command == "url":
         url = ntfy_latest(topic)
         print(f"topic latest: {url}")

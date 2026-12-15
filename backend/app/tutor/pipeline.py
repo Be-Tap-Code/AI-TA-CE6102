@@ -18,12 +18,12 @@ from app.config import settings
 from app.kb.retrieve import retrieve
 from app.llm import LLMError, chat, last_reasoning
 from app.models import ChatMessage, ChatThread
-from app.tutor import logger
+from app.tutor import critic, logger
 from app.tutor.analyzer import analyze_turn, has_code, wants_full_solution
 from app.tutor.output_check import check_reply, has_simplified, redo_instruction, strip_code, to_traditional
 from app.tutor.prompts import build_messages
 from app.tutor.stage import STAGES
-from app.tutor.tiers import Action, next_state
+from app.tutor.tiers import Action, decide_state, next_state
 from app.web import search as websearch
 
 MORE_HINTS_TEXT = {
@@ -167,6 +167,12 @@ def _last_assistant_reply(thread: ChatThread) -> str | None:
     return None
 
 
+def _recent_turns(thread: ChatThread, question_no: int, limit: int = 6) -> list[dict]:
+    """The last few turns (student + TA) of the current question, for the planner."""
+    msgs = [m for m in thread.messages if m.question_no == question_no]
+    return [{"role": m.role, "content": m.content} for m in msgs[-limit:]]
+
+
 def _retrieval_query(thread: ChatThread, question_no: int, message: str, action: Action) -> str:
     """'More hints' carries no new text: search with the student's last real
     message of the same question."""
@@ -200,13 +206,12 @@ async def run_turn(
     tier, question_no = next_state(thread.tier, thread.question_no, action)
     if not thread.messages:  # the first message of a thread is question 1, whatever the action
         tier, question_no = 1, thread.question_no
+    button_tier, button_qno = tier, question_no
     history = _history(thread) if action != "new_question" else []
     greeted = any(m.role == "assistant" for m in thread.messages)  # greet only in the first reply
     prev_student = _last_student_message(thread)  # before this turn is stored
     prev_reply = _last_assistant_reply(thread)
-    first_msg = _question_first_message(thread, question_no) if action in ("more_hints", "ask") else None
-    # debugging protocol: on when this message has code, and stays on for the whole question
-    debug_code = has_code(message) or bool(first_msg and has_code(first_msg))
+    recent = _recent_turns(thread, question_no) if action != "new_question" else []
     query = _retrieval_query(thread, question_no, message, action)
     if action == "ask" and prev_student and prev_reply and is_short_reply(message):
         query = f"{prev_student} {message}"  # a yes/no answers the TA's question: keep the topic
@@ -222,10 +227,6 @@ async def run_turn(
     if not thread.title:
         thread.title = message[:60]
     db.commit()
-    logger.append_turn({
-        "thread_id": thread.id, "message_id": user_msg.id, "question_no": question_no, "role": "user",
-        "action": action, "stage": stage, "tier": tier, "lang": lang, "content": message, "web": web,
-    })
 
     retrieval = await retrieve(db, query)
     sources = retrieval["sources"]
@@ -237,7 +238,33 @@ async def run_turn(
 
     # Turn analysis (LLM): kind of question, whether it needs the web, a web query, ...
     # "More hints" has no text of its own, so the analyzer sees the original question.
-    analysis = await analyze_turn(query, prev_student, sources, web_requested=web, previous_reply=prev_reply)
+    analysis = await analyze_turn(
+        query, prev_student, sources, web_requested=web, previous_reply=prev_reply, recent=recent
+    )
+
+    # Tier policy: buttons as before; a plain "ask" may escalate (stuck, no progress) or start a new question
+    # (different problem) from the planner. Only after the first assistant reply of the thread.
+    # (thread.tier / question_no already hold the button result: decide from it, "ask" only, never twice)
+    decision = decide_state(
+        button_tier, button_qno, "ask", analysis if (action == "ask" and prev_reply) else None
+    )
+    if decision.auto:
+        tier, question_no = decision.tier, decision.question_no
+        user_msg.tier, user_msg.question_no = tier, question_no
+        thread.tier, thread.question_no = tier, question_no
+        db.commit()
+        if decision.reason == "new_problem":
+            history, recent = [], []
+        yield {"event": "state", "tier": tier, "question_no": question_no, "stage": stage, "auto": True,
+               "reason": decision.reason}
+    tier_policy = decision.to_dict() | {"button_tier": button_tier, "button_question_no": button_qno}
+    first_msg = _question_first_message(thread, question_no) if action in ("more_hints", "ask") else None
+    # debugging protocol: on when this message has code, and stays on for the whole question
+    debug_code = has_code(message) or bool(first_msg and has_code(first_msg))
+    logger.append_turn({
+        "thread_id": thread.id, "message_id": user_msg.id, "question_no": question_no, "role": "user",
+        "action": action, "stage": stage, "tier": tier, "lang": lang, "content": message, "web": web,
+    })
     best = retrieval.get("best_score")
     kb_lacks = (
         best is not None and best < settings.web_suggest_below
@@ -280,7 +307,7 @@ async def run_turn(
     messages = build_messages(
         question=message, history=history, sources=sources, tier=tier, stage=stage, lang=lang, more_hints=more,
         web_sources=web_sources, factual=analysis is not None and analysis.kind == "fact",
-        debug_code=debug_code, wants_full_solution=full_solution,
+        debug_code=debug_code, wants_full_solution=full_solution, plan=analysis,
     )
     attempts: list[dict] = []
     try:
@@ -309,6 +336,35 @@ async def run_turn(
         yield {"event": "error", "message": str(exc)}
         return
 
+    # ADVANCED: content-aware critic (judge = Qwen instance #2, thinking) and rewriter. The rewrite must
+    # pass the deterministic code checks too, otherwise the checked draft is kept: code has the last word.
+    critic_info = None
+    if settings.critic_enabled:
+        yield {"event": "critic"}
+        crit = await critic.critique(
+            question=query, draft=draft, tier=tier, lang=lang, sources=sources, history=history,
+            plan=analysis.to_dict() if analysis else None,
+            student_code=(first_msg or message) if debug_code else None,
+        )
+        critic_info = {"critique": critic.critique_log(crit), "rewritten": False}
+        if crit is not None and crit.needs_rewrite:
+            yield {"event": "rewrite", "issues": crit.to_dict()}
+            new = await critic.rewrite(
+                question=query, draft=draft, critique=crit, tier=tier, lang=lang, sources=sources,
+                plan=analysis.to_dict() if analysis else None,
+            )
+            if new:
+                new = _clean(new, greeted)
+                new_result = check(new)
+                if new_result.passed or not new_result.code_problem:
+                    attempts.append({"passed": new_result.passed, "reasons": new_result.reasons,
+                                     "code_lines": new_result.code_lines, "draft": draft, "replaced_by": "rewriter"})
+                    draft, result = new, new_result
+                    critic_info["rewritten"] = True
+                    critic_info["rewrite_reasoning"] = (critic.last_rewrite_reasoning.get() or "")[:2000] or None
+                else:
+                    critic_info["rewrite_rejected"] = new_result.reasons
+
     # last resort: strip code only for a code-rule violation; a pedagogy-only miss keeps the last draft
     fallback = not result.passed and result.code_problem
     text = strip_code(draft, lang) if fallback else draft
@@ -323,6 +379,9 @@ async def run_turn(
         "regenerations": len(attempts) - 1,
         "fallback_stripped": fallback,
         "simplified_fixed": simplified_fixed,
+        "auto_escalated": decision.auto and decision.reason == "stuck_no_progress",
+        "critic_verdict": (critic_info or {}).get("critique", {}) and critic_info["critique"].get("verdict"),
+        "critic_rewritten": bool(critic_info and critic_info["rewritten"]),
     }
     assistant = ChatMessage(
         thread_id=thread.id, role="assistant", content=final, stage=stage, tier=tier, question_no=question_no,
@@ -339,8 +398,9 @@ async def run_turn(
         "blocked_drafts": [a["draft"] for a in attempts if not a["passed"]],
         "web": web, "web_urls": [w["url"] for w in web_sources], "web_error": web_error,
         "removed_citations": removed_citations, "kb_best_score": best, "suggested_web": suggest_web,
-        "analysis": analysis.to_dict() if analysis else None, "thinking": thinking, "debug_code": debug_code,
+        "analysis": analysis.to_dict() if analysis else None, "tier_policy": tier_policy, "thinking": thinking, "debug_code": debug_code,
         "reasoning": (reasoning or "")[:4000] or None,  # model's hidden reasoning, never shown to the student
+        "critic": critic_info,
     })
     yield {
         "event": "answer", "message_id": assistant.id, "content": final, "check": check_info, "tier": tier,

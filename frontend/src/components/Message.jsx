@@ -53,7 +53,7 @@ export default function Message({ msg, t }) {
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex flex-wrap items-center gap-1.5">
           <Badge tone={TIER_TONE[msg.tier] || "gray"}>
-            {t.tier} {msg.tier}/3 · {t.tiers[msg.tier]}
+            {t.tier} {msg.tier}/3 · {t.tiers[msg.tier]}{check?.auto_escalated ? ` ${t.autoTier}` : ""}
           </Badge>
           <Badge tone="gray">{t.stages[msg.stage] || msg.stage}</Badge>
           {msg.web_sources?.length > 0 && (
@@ -71,6 +71,7 @@ export default function Message({ msg, t }) {
                 <Icon name="check" size={11} /> {t.checked}
               </Badge>
             ))}
+          {check?.critic_rewritten && <Badge tone="purple">{t.criticRewritten}</Badge>}
         </div>
         <div className="rounded-2xl rounded-tl-md bg-surface px-4 py-3 text-body text-label shadow-xs">
           <Markdown>{msg.content}</Markdown>
