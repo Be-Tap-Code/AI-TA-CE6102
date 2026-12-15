@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     # --- served models (Kaggle, see kaggle/) ---
     llm_ntfy_topic: str = ""
     embed_ntfy_topic: str = ""
-    judge_ntfy_topic: str = ""  # backup LLM on account 2; empty -> use llm
+    judge_ntfy_topic: str = ""  # judge LLM (critic); default: the llm service on account a3
     api_key: str = ""
     llm_base_url: str = ""  # set to skip ntfy (e.g. a local vLLM/Ollama)
     embed_base_url: str = ""
@@ -89,7 +89,7 @@ class Settings(BaseSettings):
         if prefix:
             self.llm_ntfy_topic = self.llm_ntfy_topic or f"{prefix}-llm"
             self.embed_ntfy_topic = self.embed_ntfy_topic or f"{prefix}-embed"
-            self.judge_ntfy_topic = self.judge_ntfy_topic or f"{prefix}-llm-a2"
+            self.judge_ntfy_topic = self.judge_ntfy_topic or f"{prefix}-llm-a3"
         self.api_key = self.api_key or local.get("api_key", "")
 
 

@@ -44,11 +44,16 @@ student msg
 The code checks remain the last word, because they are deterministic and testable. The critic/rewriter loop runs at most once per turn, then the code-check loop runs as before. Every agent output is logged for the report.
 
 ## Infrastructure
-- **Account 1:** `kaggle/llm`, the tutor and planner, Qwen3-8B with TP=2 and gpu-mem-util 0.90.
-- **Account 2:** new service `kaggle/llm_embed`.
-  - vLLM Qwen3-8B with TP=2, gpu-mem-util ≈ 0.70 and max-model-len 16k, published as `<prefix>-llm-a2` (the judge topic).
-  - bge-m3 + bge-reranker-v2-m3 in the same session, published as `<prefix>-embed`.
-- **Fallback:** if the judge endpoint is down, the critic uses instance #1, which is the same model.
+- **Account a1 (`ntphuc`):** `kaggle/llm`, the tutor, planner and rewriter, Qwen3-8B with TP=2 and gpu-mem-util 0.90.
+- **Account a2 (`truongphucnguyen`):** `kaggle/embed`, bge-m3 + reanker, unchanged.
+- **Account a3 (`ntphuc149`):** the judge. It runs `kaggle/llm` built for a3 and is published as `<prefix>-llm-a3`, which is the backend's judge topic.
+  - Step 1 uses Qwen3-8B, to measure self-preference bias.
+  - Step 2 (planned) switches to DeepSeek-R1-Distill-Llama-8B, a different model family, and the two are compared.
+- **`kaggle/llm_embed`** (judge + embed in one session) stays available as an option for running with only two accounts.
+- **Fallback:** if the judge endpoint is down, the critic uses the tutor endpoint.
+
+## Bias check
+On the graded code-debug runs, measure how often the critic flags the problems found by the external grader: leaks, technical errors and tier violations. Report recall and false positives for the Qwen judge and for the DeepSeek judge.
 
 ## Evaluation (before/after, external rubric, graded by Claude)
 - `eval/scenarios/code_debug.py` in vi, en and zh-TW, graded with RUBRIC.md.

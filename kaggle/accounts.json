@@ -1,11 +1,30 @@
 {
   "accounts": {
-    "a1": {"key_file": ".kaggle/kaggle_ntphuc.json"},
-    "a2": {"key_file": ".kaggle/kaggle_truongphucnguyen.json"}
+    "a1": {
+      "key_file": ".kaggle/kaggle_ntphuc.json"
+    },
+    "a2": {
+      "key_file": ".kaggle/kaggle_truongphucnguyen.json"
+    },
+    "a3": {
+      "key_file": ".kaggle/kaggle_ntphuc149.json"
+    }
   },
   "services": {
-    "llm":   {"default_account": "a1", "max_hours": 6, "idle_minutes": 60},
-    "embed": {"default_account": "a2", "max_hours": 6, "idle_minutes": 60},
-    "llm_embed": {"default_account": "a2", "max_hours": 6, "idle_minutes": 60}
+    "llm": {
+      "default_account": "a1",
+      "max_hours": 6,
+      "idle_minutes": 60
+    },
+    "embed": {
+      "default_account": "a2",
+      "max_hours": 6,
+      "idle_minutes": 60
+    },
+    "llm_embed": {
+      "default_account": "a2",
+      "max_hours": 6,
+      "idle_minutes": 60
+    }
   }
 }
