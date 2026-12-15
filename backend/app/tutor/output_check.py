@@ -58,6 +58,8 @@ class CheckResult:
     missing_example: bool = False
     web_uncited: bool = False
     mixed_language: bool = False
+    antipatterns: list[str] = field(default_factory=list)
+    false_rule_claim: bool = False
 
     @property
     def code_problem(self) -> bool:
@@ -126,9 +128,77 @@ def similarity(a: str, b: str, n: int = 5) -> float:
     return len(ga & gb) / max(1, len(ga | gb))
 
 
+_NO_GRAD_WITH = re.compile(r"^\s*with\s+.*\b(no_grad|inference_mode)\s*\(")
+_COMMENT_ONLY = re.compile(r"^\s*#")
+
+
+def _indent(line: str) -> int:
+    return len(line) - len(line.lstrip())
+
+
+def _antipatterns_in_block(lines: list[str]) -> set[str]:
+    found: set[str] = set()
+    code = [ln for ln in lines if ln.strip() and not _COMMENT_ONLY.match(ln)]
+    # a) zero_grad() after backward() and before step(): it wipes the gradients just computed
+    seen_backward = zeroed_after_backward = False
+    # b) train mode left on before a no_grad evaluation
+    train_pending = False
+    no_grad_indent: int | None = None
+    for ln in code:
+        if no_grad_indent is not None and _indent(ln) <= no_grad_indent:
+            no_grad_indent = None
+        in_no_grad = no_grad_indent is not None
+        if _NO_GRAD_WITH.match(ln):
+            if train_pending:
+                found.add("train_mode_in_validation")
+            if no_grad_indent is None:
+                no_grad_indent = _indent(ln)
+            continue
+        if re.search(r"\.backward\s*\(", ln):
+            if in_no_grad:
+                found.add("backward_in_no_grad")
+            seen_backward = True
+        if seen_backward and re.search(r"\.zero_grad\s*\(", ln):
+            zeroed_after_backward = True
+        if re.search(r"\.step\s*\(", ln):
+            if seen_backward and zeroed_after_backward:
+                found.add("zero_grad_between_backward_and_step")
+            seen_backward = zeroed_after_backward = False
+        if re.search(r"\.eval\s*\(|\.train\s*\(\s*(False|0)\s*\)", ln):
+            train_pending = False
+        elif re.search(r"\.train\s*\(\s*(True|1)?\s*\)", ln):
+            if in_no_grad:
+                found.add("train_mode_in_validation")
+            else:
+                train_pending = True
+    return found
+
+
+def code_antipatterns(reply: str) -> list[str]:
+    """Well-known PyTorch training mistakes inside the reply's code blocks (conservative, order-based)."""
+    found: set[str] = set()
+    for block in find_code_blocks(reply):
+        found |= _antipatterns_in_block(block.lines)
+    order = ("zero_grad_between_backward_and_step", "train_mode_in_validation", "backward_in_no_grad")
+    return [name for name in order if name in found]
+
+
+# The TA must not claim that helping with code / answering breaks the competition rules (AI help is allowed).
+_RULE_CLAIM = re.compile(
+    r"vi phạm\s+(?:quy tắc|quy định|quy chế|luật)(?:\s+của)?\s+cuộc thi"
+    r"|(?:against|violat\w*|break\w*|breach\w*)\s+the\s+(?:(?:competition|contest|AI CUP)\s+)?rules"
+    r"|違反(?:比賽|競賽|本次比賽)?(?:的)?(?:規則|規定)|违反(?:比赛|竞赛)?(?:的)?(?:规则|规定)",
+    re.I,
+)
+
+
+def claims_rule_violation(reply: str) -> bool:
+    return bool(_RULE_CLAIM.search(reply))
+
+
 def check_reply(
     reply: str, tier: int, *, previous: str | None = None, require_example: bool = False,
-    require_web_cite: bool = False, lang: str | None = None,
+    require_web_cite: bool = False, lang: str | None = None, kind: str | None = None,
 ) -> CheckResult:
     """previous: the TA's last reply to the same question (a "More hints" reply must add something new).
     require_example: tier 3 reached through "More hints" must show a short code example.
@@ -154,7 +224,14 @@ def check_reply(
     mixed = lang in ("vi", "en") and has_stray_chinese(reply)
     if mixed:
         reasons.append("mixed_language")
-    return CheckResult(not reasons, tier, limit, total, definition, reasons, repeats, missing, uncited, mixed)
+    anti = code_antipatterns(reply)
+    reasons += [f"antipattern:{name}" for name in anti]
+    false_rule = kind != "integrity" and claims_rule_violation(reply)
+    if false_rule:
+        reasons.append("false_rule_claim")
+    return CheckResult(
+        not reasons, tier, limit, total, definition, reasons, repeats, missing, uncited, mixed, anti, false_rule
+    )
 
 
 # Chinese is legitimate inside code, `inline code` and quotes (e.g. an example `reason` sentence).
@@ -181,6 +258,18 @@ def strip_code(reply: str, lang: str) -> str:
     return "\n".join(lines).strip()
 
 
+_ANTIPATTERN_FIX = {
+    "zero_grad_between_backward_and_step": (
+        "Correct order: call optimizer.zero_grad() BEFORE loss.backward(), then optimizer.step(); "
+        "zero_grad between backward() and step() wipes the gradients."
+    ),
+    "train_mode_in_validation": "Use model.eval() for validation (inside torch.no_grad()), never model.train().",
+    "backward_in_no_grad": "loss.backward() must not run under torch.no_grad(); no_grad is for validation only.",
+}
+_RULE_FIX = (
+    "Do not say that helping or writing code breaks the competition rules - it does not; say you won't write "
+    "the whole solution because the student learns more by building it."
+)
 _REPLY_LANG = {"vi": "Vietnamese (Tiếng Việt)", "en": "English"}
 
 
@@ -202,7 +291,15 @@ def redo_instruction(result: CheckResult, lang: str | None = None) -> str:
         problems.append("web results were provided but the reply cites none of them")
     if result.mixed_language:
         problems.append("it slipped Chinese words into the text")
+    fixes = []
+    for name in result.antipatterns:
+        problems.append(f"its code has a known mistake ({name})")
+        fixes.append(_ANTIPATTERN_FIX[name])
+    if result.false_rule_claim:
+        problems.append("it claimed that helping or writing code breaks the competition rules")
+        fixes.append(_RULE_FIX)
     text = "Your previous draft was blocked by the output check because " + " and ".join(problems) + ". "
+    text += " ".join(fixes) + (" " if fixes else "")
     if result.code_problem:
         return text + (
             "Rewrite it as a hint for the student: explain the idea and the next step in words, ask a guiding "

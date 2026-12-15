@@ -15,6 +15,7 @@ from dataclasses import asdict, dataclass
 
 from app.config import settings
 from app.llm import LLMError, chat, parse_json_reply
+from app.tutor.output_check import find_code_blocks
 
 KINDS = ("fact", "solve", "integrity", "chitchat")
 
@@ -60,9 +61,18 @@ class TurnAnalysis:
     web_query: str
     same_problem: bool
     tried: str
+    has_code: bool = False  # computed in code (not by the LLM): the message contains pasted code
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+def has_code(message: str) -> bool:
+    """A fenced code block, or >= 4 lines that look like code."""
+    blocks = find_code_blocks(message)
+    if any(b.fenced and b.code_lines for b in blocks):
+        return True
+    return sum(b.code_lines for b in blocks) >= 4
 
 
 def _matches(sources: list[dict], limit: int = 4) -> str:
@@ -103,6 +113,9 @@ async def analyze_turn(
     except LLMError:
         return None
     kind = data.get("kind") if data.get("kind") in KINDS else "solve"
+    code = has_code(message)
+    if code and kind in ("fact", "chitchat"):
+        kind = "solve"  # a pasted-code turn is a debugging turn
     needs_web = bool(data.get("needs_web")) and kind in ("fact", "solve")
     return TurnAnalysis(
         kind=kind,
@@ -110,4 +123,5 @@ async def analyze_turn(
         web_query=str(data.get("web_query") or "")[:200] if (needs_web or web_requested) else "",
         same_problem=bool(data.get("same_problem")),
         tried=str(data.get("tried") or "")[:300],
+        has_code=code,
     )

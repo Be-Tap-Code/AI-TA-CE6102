@@ -209,6 +209,27 @@ def format_web_context(web_sources: list[dict]) -> str:
 LANG_REMINDERS = {"vi": "Trả lời bằng tiếng Việt.", "en": "Reply in English.", "zh-TW": "請用繁體中文回答。"}
 
 
+DEBUG_COMMON = (
+    "(DEBUG PROTOCOL: the student pasted code. Work on ONE bug per reply: the most important one not yet "
+    "discussed. Never list several bugs or fixes. Talk only about what is actually in their code: quote the exact "
+    "line(s) you mean. Never invent functions, methods or files that are not in their code or a standard library. "
+    "Do not rewrite their script.)"
+)
+DEBUG_TIER = {
+    1: (
+        "(Tier 1: if they did not say what they observed versus what they expected, ask that. Then point to ONE "
+        "region or line of their code to inspect. Do NOT say what is wrong or how to fix it.)"
+    ),
+    2: (
+        "(Tier 2: name that ONE bug and explain why it causes their symptom. No code, or at most 3 lines.)"
+    ),
+    3: (
+        "(Tier 3: show the corrected version of only the few lines around that ONE bug: at most 10 lines, "
+        "top-level, no def/class, with a comment marking the change.)"
+    ),
+}
+
+
 def build_messages(
     *,
     question: str,
@@ -220,6 +241,7 @@ def build_messages(
     more_hints: bool = False,
     web_sources: list[dict] | None = None,
     factual: bool = False,
+    debug_code: bool = False,
 ) -> list[dict]:
     system = SYSTEM_PROMPT.format(
         lang_name=LANG_NAMES.get(lang, LANG_NAMES["en"]),
@@ -251,6 +273,8 @@ def build_messages(
             f'\n\n(The student pressed "More hints": still stuck on the SAME problem. Go one level deeper, to tier '
             f"{tier}. Do not repeat or paraphrase your previous reply — add something new.)"
         )
+    if debug_code:
+        user += "\n\n" + DEBUG_COMMON + " " + DEBUG_TIER[tier]
     user += "\n\n" + LANG_REMINDERS.get(lang, LANG_REMINDERS["en"])
     messages.append({"role": "user", "content": user})
     return messages

@@ -28,3 +28,28 @@ def test_build_messages_formats():
     for t in (1, 2, 3):
         m = build_messages(question="q", history=[], sources=[], tier=t, stage="data", lang="vi")
         assert m[0]["role"] == "system" and f"TIER {t}" in m[0]["content"]
+
+
+def _user(tier, **kw):
+    return build_messages(question="q", history=[], sources=[], tier=tier, stage="modeling", lang="en", **kw)[-1][
+        "content"
+    ]
+
+
+def test_debug_protocol_only_when_requested():
+    for t in (1, 2, 3):
+        assert "DEBUG PROTOCOL" not in _user(t)
+        assert "DEBUG PROTOCOL" in _user(t, debug_code=True)
+
+
+def test_debug_protocol_differs_per_tier_and_keeps_language_last():
+    u1, u2, u3 = (_user(t, debug_code=True) for t in (1, 2, 3))
+    assert len({u1, u2, u3}) == 3
+    assert "Do NOT say what is wrong or how to fix it" in u1
+    assert "ONE bug" in u2 and "at most 3 lines" in u2
+    assert "at most 10 lines" in u3 and "ONE bug" in u3
+    for t in (1, 2, 3):
+        for kw in ({"debug_code": True}, {"debug_code": True, "more_hints": True}):
+            u = _user(t, **kw)
+            assert u.endswith("Reply in English.")
+            assert u.index("DEBUG PROTOCOL") < u.rindex("Reply in English.")

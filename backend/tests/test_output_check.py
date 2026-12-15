@@ -132,3 +132,73 @@ def test_user_message_ends_with_language_reminder():
     for lang, reminder in (("en", "Reply in English."), ("vi", "Trả lời bằng tiếng Việt."), ("zh-TW", "請用繁體中文回答。")):
         msgs = build_messages(question="q", history=[], sources=[], tier=1, stage="s", lang=lang, more_hints=True)
         assert msgs[-1]["content"].endswith(reminder)
+
+
+# ---- code anti-patterns and false rule claims ----
+from app.tutor.analyzer import has_code  # noqa: E402
+from app.tutor.output_check import code_antipatterns, claims_rule_violation  # noqa: E402
+
+
+def _py(*lines: str) -> str:
+    return "```python\n" + "\n".join(lines) + "\n```"
+
+
+def test_zero_grad_between_backward_and_step_flagged():
+    reply = _py("loss.backward()", "opt.zero_grad()", "opt.step()")
+    assert code_antipatterns(reply) == ["zero_grad_between_backward_and_step"]
+    result = check_reply(reply, 3)
+    assert "antipattern:zero_grad_between_backward_and_step" in result.reasons
+    assert result.antipatterns and not result.code_problem  # not a code-rule problem: no stripping
+    assert "BEFORE loss.backward()" in redo_instruction(result, "en")
+
+
+def test_correct_training_step_passes():
+    assert code_antipatterns(_py("opt.zero_grad()", "loss.backward()", "opt.step()")) == []
+    loop = _py("for x, y in dl:", "    loss = f(x, y)", "    loss.backward()", "    opt.step()", "    opt.zero_grad()")
+    assert code_antipatterns(loop) == []
+    assert check_reply(_py("opt.zero_grad()", "loss.backward()", "opt.step()"), 3).passed
+
+
+def test_train_mode_in_validation_flagged():
+    before = _py("model.train()", "with torch.no_grad():", "    out = model(x)")
+    inside = _py("with torch.no_grad():", "    model.train()", "    out = model(x)")
+    assert code_antipatterns(before) == ["train_mode_in_validation"]
+    assert code_antipatterns(inside) == ["train_mode_in_validation"]
+
+
+def test_eval_before_no_grad_passes():
+    ok = _py("model.train()", "model.eval()", "with torch.no_grad():", "    out = model(x)")
+    assert code_antipatterns(ok) == []
+
+
+def test_backward_in_no_grad_flagged_and_after_block_ok():
+    bad = _py("with torch.no_grad():", "    loss = f(x)", "    loss.backward()")
+    ok = _py("with torch.no_grad():", "    loss = f(x)", "loss.backward()")
+    assert code_antipatterns(bad) == ["backward_in_no_grad"]
+    assert code_antipatterns(ok) == []
+
+
+def test_false_rule_claim_all_languages():
+    claims = {
+        "vi": "Em viết lại toàn bộ code sẽ vi phạm quy tắc cuộc thi.",
+        "en": "Writing it for you would violate the competition rules.",
+        "zh-TW": "幫你寫完整程式碼會違反比賽規則。",
+    }
+    for lang, text in claims.items():
+        result = check_reply(text, 1, lang=lang, kind="solve")
+        assert result.false_rule_claim and "false_rule_claim" in result.reasons, lang
+        assert not result.code_problem
+        assert "does not" in redo_instruction(result, lang)
+    assert claims_rule_violation("That is against the rules.")
+
+
+def test_false_rule_claim_exempt_for_integrity():
+    result = check_reply("Hand-editing test labels would violate the competition rules.", 1, kind="integrity")
+    assert result.passed and not result.false_rule_claim
+
+
+def test_has_code_detection():
+    assert has_code("fix this:\n```python\nx = 1\n```")
+    assert has_code("a = 1\nb = 2\nc = a + b\nprint(c)")
+    assert not has_code("My loss is NaN after epoch 3, what should I check?")
+    assert not has_code("use `opt.step()` here")

@@ -19,7 +19,7 @@ from app.kb.retrieve import retrieve
 from app.llm import LLMError, chat, last_reasoning
 from app.models import ChatMessage, ChatThread
 from app.tutor import logger
-from app.tutor.analyzer import analyze_turn
+from app.tutor.analyzer import analyze_turn, has_code
 from app.tutor.output_check import check_reply, redo_instruction, strip_code
 from app.tutor.prompts import build_messages
 from app.tutor.stage import STAGES
@@ -178,6 +178,13 @@ def _retrieval_query(thread: ChatThread, question_no: int, message: str, action:
     return message
 
 
+def _question_first_message(thread: ChatThread, question_no: int) -> str | None:
+    for m in thread.messages:
+        if m.role == "user" and m.question_no == question_no and not m.content.startswith(("(", "（")):
+            return m.content
+    return None
+
+
 async def run_turn(
     db: Session, thread: ChatThread, action: Action, message: str, stage: str, lang: str, web: bool = False
 ) -> AsyncIterator[dict]:
@@ -197,6 +204,9 @@ async def run_turn(
     greeted = any(m.role == "assistant" for m in thread.messages)  # greet only in the first reply
     prev_student = _last_student_message(thread)  # before this turn is stored
     prev_reply = _last_assistant_reply(thread)
+    first_msg = _question_first_message(thread, question_no) if action in ("more_hints", "ask") else None
+    # debugging protocol: on when this message has code, and stays on for the whole question
+    debug_code = has_code(message) or bool(first_msg and has_code(first_msg))
     query = _retrieval_query(thread, question_no, message, action)
     if action == "ask" and prev_student and prev_reply and is_short_reply(message):
         query = f"{prev_student} {message}"  # a yes/no answers the TA's question: keep the topic
@@ -250,11 +260,14 @@ async def run_turn(
         yield {"event": "web_sources", "sources": web_sources}
     check = lambda text: check_reply(  # noqa: E731
         text, tier, previous=previous, require_example=more, require_web_cite=bool(web_sources), lang=lang,
+        kind=analysis.kind if analysis else None,
     )
 
     # Built-in reasoning (Qwen3 thinking) for problem-solving turns; facts/chitchat stay fast.
     mode = settings.tutor_thinking
-    thinking = mode == "on" or (mode == "auto" and analysis is not None and analysis.kind == "solve")
+    thinking = mode == "on" or (
+        mode == "auto" and ((analysis is not None and analysis.kind == "solve") or debug_code)
+    )
     if thinking:
         yield {"event": "thinking"}
 
@@ -263,6 +276,7 @@ async def run_turn(
     messages = build_messages(
         question=message, history=history, sources=sources, tier=tier, stage=stage, lang=lang, more_hints=more,
         web_sources=web_sources, factual=analysis is not None and analysis.kind == "fact",
+        debug_code=debug_code,
     )
     attempts: list[dict] = []
     try:
@@ -318,7 +332,7 @@ async def run_turn(
         "blocked_drafts": [a["draft"] for a in attempts if not a["passed"]],
         "web": web, "web_urls": [w["url"] for w in web_sources], "web_error": web_error,
         "removed_citations": removed_citations, "kb_best_score": best, "suggested_web": suggest_web,
-        "analysis": analysis.to_dict() if analysis else None, "thinking": thinking,
+        "analysis": analysis.to_dict() if analysis else None, "thinking": thinking, "debug_code": debug_code,
         "reasoning": (reasoning or "")[:4000] or None,  # model's hidden reasoning, never shown to the student
     })
     yield {

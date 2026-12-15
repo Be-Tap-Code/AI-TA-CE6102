@@ -411,3 +411,48 @@ def test_analyzer_web_requested_forces_query_and_gets_previous_reply(monkeypatch
     assert "MUST be a non-empty" in prompts[0] and "TA said BERTScore stuff" in prompts[0]
     r = asyncio.run(analyzer.analyze_turn("tin moi?", None, [], web_requested=False))
     assert r.web_query == "" and "MUST be a non-empty" not in prompts[1]
+
+
+BUGGY = (
+    "Why does my loss not drop?\n```python\nfor x, y in dl:\n    loss = crit(model(x), y)\n"
+    "    loss.backward()\n    opt.step()\n```"
+)
+BAD_ORDER = "One step:\n```python\nloss.backward()\nopt.zero_grad()\nopt.step()  # TODO\n```\nWhy?"
+GOOD_ORDER = "One step:\n```python\nopt.zero_grad()  # TODO: where?\nloss.backward()\nopt.step()\n```\nWhy?"
+
+
+def test_pasted_code_turns_debug_code_on_for_the_whole_question(client, monkeypatch):
+    kws: list[dict] = []
+    real = pipeline.build_messages
+
+    def spy(*a, **kw):
+        kws.append(kw)
+        return real(*a, **kw)
+
+    monkeypatch.setattr(pipeline, "build_messages", spy)
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT, TIER2, HINT, HINT], []))
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    post = lambda action, msg="": dict(_events(client.post(  # noqa: E731
+        f"/api/threads/{tid}/turn", json={"action": action, "message": msg, "stage": "modeling", "lang": "en"}
+    )))
+    post("new_question", BUGGY)
+    post("more_hints")
+    post("new_question", "When is the deadline?")
+    assert [k["debug_code"] for k in kws] == [True, True, False]
+    records = logger.read_records(tid)
+    assert [r["debug_code"] for r in records if r["role"] == "assistant"] == [True, True, False]
+
+
+def test_zero_grad_antipattern_draft_is_regenerated(client, monkeypatch):
+    seen: list = []
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT, TIER2, BAD_ORDER, GOOD_ORDER], seen))
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    post = lambda action, msg="": dict(_events(client.post(  # noqa: E731
+        f"/api/threads/{tid}/turn", json={"action": action, "message": msg, "stage": "modeling", "lang": "en"}
+    )))
+    post("new_question", BUGGY)
+    post("more_hints")
+    events = post("more_hints")
+    assert events["retry"]["reasons"] == ["antipattern:zero_grad_between_backward_and_step"]
+    assert events["answer"]["content"] == GOOD_ORDER
+    assert "BEFORE loss.backward()" in seen[-1][-1]["content"]
