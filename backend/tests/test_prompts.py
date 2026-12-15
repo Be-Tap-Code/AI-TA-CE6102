@@ -45,7 +45,7 @@ def test_debug_protocol_only_when_requested():
 def test_debug_protocol_differs_per_tier_and_keeps_language_last():
     u1, u2, u3 = (_user(t, debug_code=True) for t in (1, 2, 3))
     assert len({u1, u2, u3}) == 3
-    assert "Do NOT say what is wrong or how to fix it" in u1
+    assert "Do not name the bug" in u1 and "ONE question" in u1
     assert "ONE bug" in u2 and "at most 3 lines" in u2
     assert "at most 10 lines" in u3 and "ONE bug" in u3
     for t in (1, 2, 3):
@@ -53,3 +53,15 @@ def test_debug_protocol_differs_per_tier_and_keeps_language_last():
             u = _user(t, **kw)
             assert u.endswith("Reply in English.")
             assert u.index("DEBUG PROTOCOL") < u.rindex("Reply in English.")
+
+
+def test_debug_protocol_checklist_and_single_block():
+    u = _user(2, debug_code=True)
+    assert "data split / labels" in u and "device of inputs AND targets" in u and "learning rate" in u
+    assert "at most ONE code block" in u
+    assert "Checklist" not in _user(2)
+
+
+def test_full_solution_note_only_when_requested():
+    assert "will not write the whole script" in _user(1, wants_full_solution=True)
+    assert "will not write the whole script" not in _user(1)

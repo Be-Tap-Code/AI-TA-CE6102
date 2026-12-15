@@ -19,8 +19,8 @@ from app.kb.retrieve import retrieve
 from app.llm import LLMError, chat, last_reasoning
 from app.models import ChatMessage, ChatThread
 from app.tutor import logger
-from app.tutor.analyzer import analyze_turn, has_code
-from app.tutor.output_check import check_reply, redo_instruction, strip_code
+from app.tutor.analyzer import analyze_turn, has_code, wants_full_solution
+from app.tutor.output_check import check_reply, has_simplified, redo_instruction, strip_code, to_traditional
 from app.tutor.prompts import build_messages
 from app.tutor.stage import STAGES
 from app.tutor.tiers import Action, next_state
@@ -258,9 +258,10 @@ async def run_turn(
             web_error = str(exc)
             yield {"event": "web_error", "message": web_error}
         yield {"event": "web_sources", "sources": web_sources}
+    full_solution = bool(analysis and analysis.wants_full_solution) or wants_full_solution(message)
     check = lambda text: check_reply(  # noqa: E731
         text, tier, previous=previous, require_example=more, require_web_cite=bool(web_sources), lang=lang,
-        kind=analysis.kind if analysis else None,
+        kind=analysis.kind if analysis else None, debug_code=debug_code, require_decline=full_solution,
     )
 
     # Built-in reasoning (Qwen3 thinking) for problem-solving turns; facts/chitchat stay fast.
@@ -272,11 +273,14 @@ async def run_turn(
         yield {"event": "thinking"}
 
     more = action == "more_hints"
-    previous = _previous_reply(thread, question_no) if more else None
+    # repeat check on every turn of the same question (not a new one); the web footer is not part of the reply
+    previous = _previous_reply(thread, question_no) if action in ("more_hints", "ask") else None
+    if previous:
+        previous = previous.split("\n\n---\n", 1)[0]
     messages = build_messages(
         question=message, history=history, sources=sources, tier=tier, stage=stage, lang=lang, more_hints=more,
         web_sources=web_sources, factual=analysis is not None and analysis.kind == "fact",
-        debug_code=debug_code,
+        debug_code=debug_code, wants_full_solution=full_solution,
     )
     attempts: list[dict] = []
     try:
@@ -307,15 +311,18 @@ async def run_turn(
 
     # last resort: strip code only for a code-rule violation; a pedagogy-only miss keeps the last draft
     fallback = not result.passed and result.code_problem
-    body, removed_citations = _sanitize_citations(
-        strip_code(draft, lang) if fallback else draft, len(sources), len(web_sources)
-    )
+    text = strip_code(draft, lang) if fallback else draft
+    simplified_fixed = lang == "zh-TW" and has_simplified(text)  # survived the retries: map deterministically
+    if simplified_fixed:
+        text = to_traditional(text)
+    body, removed_citations = _sanitize_citations(text, len(sources), len(web_sources))
     final = _with_web_footer(body, web_sources, lang)
     check_info = {
         "passed_first_try": attempts[0]["passed"],
         "final": result.to_dict(),
         "regenerations": len(attempts) - 1,
         "fallback_stripped": fallback,
+        "simplified_fixed": simplified_fixed,
     }
     assistant = ChatMessage(
         thread_id=thread.id, role="assistant", content=final, stage=stage, tier=tier, question_no=question_no,

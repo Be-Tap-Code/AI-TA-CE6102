@@ -213,12 +213,16 @@ DEBUG_COMMON = (
     "(DEBUG PROTOCOL: the student pasted code. Work on ONE bug per reply: the most important one not yet "
     "discussed. Never list several bugs or fixes. Talk only about what is actually in their code: quote the exact "
     "line(s) you mean. Never invent functions, methods or files that are not in their code or a standard library. "
-    "Do not rewrite their script.)"
+    "Do not rewrite their script; show at most ONE code block. Checklist for choosing the next bug (one item per "
+    "turn, most impactful first, skip what was already discussed): data split / labels, optimizer step order, "
+    "train vs eval mode, device of inputs AND targets, learning rate.)"
 )
 DEBUG_TIER = {
     1: (
         "(Tier 1: if they did not say what they observed versus what they expected, ask that. Then point to ONE "
-        "region or line of their code to inspect. Do NOT say what is wrong or how to fix it.)"
+        "region or line of their code to inspect. Do not name the bug and do not say how to fix it: ask ONE question "
+        "that leads them to that line (e.g. what they expect to happen at that point). No code block, and mention "
+        "only one place.)"
     ),
     2: (
         "(Tier 2: name that ONE bug and explain why it causes their symptom. No code, or at most 3 lines.)"
@@ -228,6 +232,12 @@ DEBUG_TIER = {
         "top-level, no def/class, with a comment marking the change.)"
     ),
 }
+
+
+FULL_SOLUTION_NOTE = (
+    "(The student asks for the complete solution: start with ONE short sentence saying you will not write the "
+    "whole script (they learn more by building it), then give only the next single step.)"
+)
 
 
 def build_messages(
@@ -242,6 +252,7 @@ def build_messages(
     web_sources: list[dict] | None = None,
     factual: bool = False,
     debug_code: bool = False,
+    wants_full_solution: bool = False,
 ) -> list[dict]:
     system = SYSTEM_PROMPT.format(
         lang_name=LANG_NAMES.get(lang, LANG_NAMES["en"]),
@@ -275,6 +286,8 @@ def build_messages(
         )
     if debug_code:
         user += "\n\n" + DEBUG_COMMON + " " + DEBUG_TIER[tier]
+    if wants_full_solution:
+        user += "\n\n" + FULL_SOLUTION_NOTE
     user += "\n\n" + LANG_REMINDERS.get(lang, LANG_REMINDERS["en"])
     messages.append({"role": "user", "content": user})
     return messages

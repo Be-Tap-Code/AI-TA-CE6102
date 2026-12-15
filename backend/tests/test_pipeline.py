@@ -52,7 +52,7 @@ def test_blocked_draft_is_regenerated_and_logged(client, monkeypatch):
 
     resp = client.post(
         f"/api/threads/{thread['id']}/turn",
-        json={"action": "ask", "message": "Give me the full training code", "stage": "modeling", "lang": "en"},
+        json={"action": "ask", "message": "Give me the training code", "stage": "modeling", "lang": "en"},
     )
     events = _events(resp)
     names = [e for e, _ in events]
@@ -456,3 +456,59 @@ def test_zero_grad_antipattern_draft_is_regenerated(client, monkeypatch):
     assert events["retry"]["reasons"] == ["antipattern:zero_grad_between_backward_and_step"]
     assert events["answer"]["content"] == GOOD_ORDER
     assert "BEFORE loss.backward()" in seen[-1][-1]["content"]
+
+
+def _post(client, tid, lang="en", **body):
+    return dict(_events(client.post(
+        f"/api/threads/{tid}/turn", json={"stage": "modeling", "lang": lang, "message": "", **body}
+    )))
+
+
+def test_ask_turn_repeating_previous_reply_is_regenerated(client, monkeypatch):
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT, HINT, TIER2], []))
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    _post(client, tid, action="new_question", message="hotspot boxes are rare, where do I start?")
+    events = _post(client, tid, action="ask", message="and what about crack boxes?")
+    assert events["retry"]["reasons"] == ["repeats_previous"]
+    assert events["answer"]["content"] == TIER2
+
+
+def test_new_question_does_not_run_the_repeat_check(client, monkeypatch):
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT, HINT], []))
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    _post(client, tid, action="new_question", message="first question about hotspots?")
+    events = _post(client, tid, action="new_question", message="second question about cracks?")
+    assert "retry" not in events
+
+
+def test_full_solution_request_requires_a_decline(client, monkeypatch):
+    seen: list = []
+    declined = "I won't write the whole script, but here is the next step: move zero_grad. Where is it now?"
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT, declined], seen))
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    events = _post(client, tid, action="ask", message="please fix the whole script and send the complete version")
+    assert events["retry"]["reasons"] == ["missing_decline"]
+    assert events["answer"]["content"] == declined
+    assert "will not write the whole script" in seen[0][-1]["content"]  # note in the first prompt
+
+
+def test_debug_turn_with_two_code_blocks_is_regenerated(client, monkeypatch):
+    two = "Fix:\n```python\na = 1\n```\nand\n```python\nb = 2\n```"
+    one = "Fix:\n```python\na = 1  # change here\n```\nWhat happens next?"
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT, TIER2, two, one], []))
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    code = "```python\nfor x in loader:\n    loss = f(x)\n    loss.backward()\n```"
+    _post(client, tid, action="new_question", message="my loss is flat\n" + code)
+    _post(client, tid, action="more_hints")
+    events = _post(client, tid, action="more_hints")  # tier 3
+    assert events["retry"]["reasons"] == ["multiple_code_blocks"]
+    assert events["answer"]["content"] == one
+
+
+def test_simplified_survivors_are_mapped_to_traditional(client, monkeypatch):
+    simp = "請檢查调度器有没有更新？"
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([simp] * 5, []))
+    tid = client.post("/api/threads", json={"lang": "zh-TW"}).json()["id"]
+    events = _post(client, tid, "zh-TW", action="new_question", message="學習率怎麼調？")
+    assert events["answer"]["content"] == "請檢查調度器有沒有更新？"
+    assert events["answer"]["check"]["simplified_fixed"] is True

@@ -11,6 +11,7 @@ comment-only lines are not counted. Inline `code` is never counted.
 
 import ast
 import re
+import textwrap
 from dataclasses import asdict, dataclass, field
 
 from app.config import settings
@@ -40,6 +41,7 @@ class CodeBlock:
     fenced: bool
     start: int  # line index in the reply
     end: int  # exclusive
+    lang: str = ""  # fence language (lower-case); "" when unfenced or not given
 
     @property
     def code_lines(self) -> int:
@@ -60,6 +62,10 @@ class CheckResult:
     mixed_language: bool = False
     antipatterns: list[str] = field(default_factory=list)
     false_rule_claim: bool = False
+    multiple_code_blocks: bool = False
+    missing_decline: bool = False
+    syntax_error: bool = False
+    simplified: bool = False
 
     @property
     def code_problem(self) -> bool:
@@ -81,7 +87,8 @@ def find_code_blocks(reply: str) -> list[CodeBlock]:
             j = i + 1
             while j < len(lines) and not lines[j].strip().startswith(marker):
                 j += 1
-            blocks.append(CodeBlock(lines[i + 1 : j], True, i, min(j + 1, len(lines))))
+            info = fence.group(3).strip().split()
+            blocks.append(CodeBlock(lines[i + 1 : j], True, i, min(j + 1, len(lines)), info[0].lower() if info else ""))
             i = j + 1
             continue
         # unfenced run: >= 2 consecutive code-looking (or indented continuation) lines
@@ -196,13 +203,116 @@ def claims_rule_violation(reply: str) -> bool:
     return bool(_RULE_CLAIM.search(reply))
 
 
+_PY_LANGS = {"", "python", "py", "python3"}
+_COMMENT_LINE = re.compile(r"^\s*#")
+
+
+def _python_source(lines: list[str]) -> str:
+    """Block lines made parseable: `...` and comment-only placeholder lines are neutral, and a header whose
+    body is only such a placeholder (or missing at the very end) gets a `pass`. Real indentation mistakes stay."""
+    out: list[str] = []
+    header_indent: int | None = None  # indent of a header line whose body has not started yet
+    for ln in textwrap.dedent("\n".join(lines)).splitlines():
+        stripped = ln.strip()
+        if not stripped:
+            continue
+        if stripped == "..." or _COMMENT_LINE.match(ln):
+            if header_indent is not None:
+                out.append(" " * (header_indent + 4) + "pass")
+                header_indent = None
+            elif stripped == "...":
+                out.append(" " * _indent(ln) + "pass")
+            continue
+        header_indent = _indent(ln) if stripped.endswith(":") else None
+        out.append(ln)
+    if header_indent is not None:
+        out.append(" " * (header_indent + 4) + "pass")
+    return "\n".join(out)
+
+
+def has_syntax_error(reply: str) -> bool:
+    """A Python snippet in the reply with broken indentation (unexpected indent, missing body, ...).
+    Conservative: other syntax errors (placeholders, fragments, undefined names) are not flagged."""
+    for block in find_code_blocks(reply):
+        if not block.fenced or block.lang not in _PY_LANGS:
+            continue
+        if block.lang == "" and not any(_CODE_LINE_RE.match(ln) for ln in block.lines):
+            continue
+        source = _python_source(block.lines)
+        if not source:
+            continue
+        try:
+            ast.parse(source)
+        except IndentationError:
+            return True
+        except (SyntaxError, ValueError):
+            pass
+    return False
+
+
+_DECLINE_MARKERS = (
+    # vi
+    "không viết", "không thể viết", "sẽ không", "không làm hộ", "không giải hộ", "không đưa cả", "không đưa toàn bộ",
+    # en
+    "won't write", "will not write", "not going to write", "can't write", "cannot write",
+    "won't provide", "will not provide", "not going to provide", "won't give you the whole",
+    "can't give you the whole", "won't hand over",
+    # zh
+    "不會", "不能直接", "不幫你寫", "不能幫你寫", "無法直接", "不直接",
+)
+
+
+def has_decline(reply: str) -> bool:
+    text = reply.lower().replace("\u2019", "'")
+    return any(m in text for m in _DECLINE_MARKERS)
+
+
+# Simplified-only characters: each differs from its Traditional form and is not itself a Traditional character.
+# Deliberately left out: characters identical in both scripts (度 器 化 面 内 理 ...) and ambiguous ones that are
+# also valid Traditional (准 只 后 并 系 里 台 干 复 采 表 发-as-hair is mapped to 發).
+_SIMP = (
+    "这们个为说时会来对没让还进过发从种应题据练数级实标预测检图结类视设计习学门见长东车马么确无关当样边经页误输线"
+    "调试损权验训读载写错优层将开点变条构网络获现动针处间问达与别则显备项减释论记总统览择终轮创"
+)
+_TRAD = (
+    "這們個為說時會來對沒讓還進過發從種應題據練數級實標預測檢圖結類視設計習學門見長東車馬麼確無關當樣邊經頁誤輸線"
+    "調試損權驗訓讀載寫錯優層將開點變條構網絡獲現動針處間問達與別則顯備項減釋論記總統覽擇終輪創"
+)
+assert len(_SIMP) == len(_TRAD)
+SIMPLIFIED_TO_TRADITIONAL = dict(zip(_SIMP, _TRAD))
+_SIMPLIFIED_RE = re.compile("[" + _SIMP + "]")
+
+
+def has_simplified(reply: str) -> bool:
+    """Simplified-only characters in the prose (code, `inline code` and quotes are ignored)."""
+    return bool(_SIMPLIFIED_RE.search(_QUOTED.sub(" ", reply)))
+
+
+def _map_simplified(text: str) -> str:
+    return _SIMPLIFIED_RE.sub(lambda c: SIMPLIFIED_TO_TRADITIONAL[c.group(0)], text)
+
+
+def to_traditional(reply: str) -> str:
+    """Deterministic last resort: map the Simplified-only characters outside code / `inline code` / quotes."""
+    out, pos = [], 0
+    for m in _QUOTED.finditer(reply):
+        out += [_map_simplified(reply[pos : m.start()]), m.group(0)]
+        pos = m.end()
+    out.append(_map_simplified(reply[pos:]))
+    return "".join(out)
+
+
 def check_reply(
     reply: str, tier: int, *, previous: str | None = None, require_example: bool = False,
     require_web_cite: bool = False, lang: str | None = None, kind: str | None = None,
+    debug_code: bool = False, require_decline: bool = False,
 ) -> CheckResult:
     """previous: the TA's last reply to the same question (a "More hints" reply must add something new).
     require_example: tier 3 reached through "More hints" must show a short code example.
-    lang: for vi/en replies, stray Chinese words in the prose (Qwen code-switching) are flagged."""
+    lang: for vi/en replies, stray Chinese words in the prose (Qwen code-switching) are flagged;
+          for zh-TW replies, Simplified characters in the prose are flagged.
+    debug_code: debugging a pasted script: more than one code block = more than one fix at once.
+    require_decline: the student asked for the whole solution: the reply must say it will not write it."""
     limit = min(TIER_CODE_LIMITS.get(tier, settings.max_code_lines), settings.max_code_lines)
     blocks = find_code_blocks(reply)
     total = sum(b.code_lines for b in blocks)
@@ -229,8 +339,21 @@ def check_reply(
     false_rule = kind != "integrity" and claims_rule_violation(reply)
     if false_rule:
         reasons.append("false_rule_claim")
+    multi = debug_code and sum(1 for b in blocks if b.code_lines) > 1
+    if multi:
+        reasons.append("multiple_code_blocks")
+    no_decline = require_decline and not has_decline(reply)
+    if no_decline:
+        reasons.append("missing_decline")
+    bad_syntax = has_syntax_error(reply)
+    if bad_syntax:
+        reasons.append("code_syntax_error")
+    simplified = lang == "zh-TW" and has_simplified(reply)
+    if simplified:
+        reasons.append("simplified_chars")
     return CheckResult(
-        not reasons, tier, limit, total, definition, reasons, repeats, missing, uncited, mixed, anti, false_rule
+        not reasons, tier, limit, total, definition, reasons, repeats, missing, uncited, mixed, anti, false_rule,
+        multi, no_decline, bad_syntax, simplified,
     )
 
 
@@ -291,6 +414,14 @@ def redo_instruction(result: CheckResult, lang: str | None = None) -> str:
         problems.append("web results were provided but the reply cites none of them")
     if result.mixed_language:
         problems.append("it slipped Chinese words into the text")
+    if result.multiple_code_blocks:
+        problems.append("it showed more than one code block, i.e. more than one fix at once")
+    if result.missing_decline:
+        problems.append("the student asked for the complete solution and it did not decline")
+    if result.syntax_error:
+        problems.append("a code block has broken indentation")
+    if result.simplified:
+        problems.append("it used Simplified Chinese characters")
     fixes = []
     for name in result.antipatterns:
         problems.append(f"its code has a known mistake ({name})")
@@ -315,6 +446,15 @@ def redo_instruction(result: CheckResult, lang: str | None = None) -> str:
         name = _REPLY_LANG.get(lang or "", "the student's language")
         text += (f" Rewrite the WHOLE reply in {name}, with no Chinese words in the prose; Chinese is allowed only "
                  "inside quotes or `code` (e.g. an example reason sentence).")
+    if result.multiple_code_blocks:
+        text += " Show one code block that fixes only ONE bug; mention nothing else."
+    if result.missing_decline:
+        text += (" Start with ONE short sentence saying you will not write the whole script (the student learns "
+                 "more by building it), then give only the next single step.")
+    if result.syntax_error:
+        text += " The code block has broken indentation; keep standard 4-space indentation."
+    if result.simplified:
+        text += " Use Traditional Chinese characters (繁體) only."
     if result.missing_example:
         text += f" Include one ```python block of 3-{result.limit} lines showing that step, with TODOs."
     return text

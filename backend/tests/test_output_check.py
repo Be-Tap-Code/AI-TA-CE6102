@@ -202,3 +202,105 @@ def test_has_code_detection():
     assert has_code("a = 1\nb = 2\nc = a + b\nprint(c)")
     assert not has_code("My loss is NaN after epoch 3, what should I check?")
     assert not has_code("use `opt.step()` here")
+
+
+# ---- debug mode: one fix per reply, decline, syntax, Simplified characters ----
+from app.tutor.output_check import (  # noqa: E402
+    has_decline, has_simplified, has_syntax_error, to_traditional,
+)
+from app.tutor.analyzer import wants_full_solution, TurnAnalysis  # noqa: E402
+
+TWO_BLOCKS = "Fix 1:\n```python\noptimizer.zero_grad()\n```\nFix 2:\n```python\ntargets = targets.to(device)\n```"
+ONE_BLOCK = "Move this line:\n```python\noptimizer.zero_grad()  # before backward\n```\nWhy?"
+
+
+def test_multiple_code_blocks_only_flagged_in_debug_mode():
+    r = check_reply(TWO_BLOCKS, 3, debug_code=True)
+    assert "multiple_code_blocks" in r.reasons and r.multiple_code_blocks
+    assert not r.code_problem  # pedagogy problem: never stripped
+    assert "ONE bug" in redo_instruction(r)
+    assert "multiple_code_blocks" not in check_reply(TWO_BLOCKS, 3).reasons
+    assert check_reply(ONE_BLOCK, 3, debug_code=True).passed
+
+
+def test_full_solution_regex_all_languages():
+    for msg in (
+        "please fix the whole script and send the complete version", "Sửa luôn toàn bộ giúp em", "viết lại toàn bộ đi",
+        "Viết hết cho em", "給我完整程式碼", "幫我全部修好", "I want the full code", "send the entire solution",
+    ):
+        assert wants_full_solution(msg), msg
+    for msg in ("why does my loss stay flat?", "sửa lỗi dòng 12 thế nào", "我的 loss 不降", "Is the whole dataset labelled?"):
+        assert not wants_full_solution(msg), msg
+
+
+def test_decline_marker_required_when_asked():
+    plain = "Next step: move zero_grad before backward. Where is it now?"
+    r = check_reply(plain, 1, require_decline=True)
+    assert r.missing_decline and "missing_decline" in r.reasons and not r.code_problem
+    assert "will not write the whole script" in redo_instruction(r)
+    assert check_reply(plain, 1).passed  # not required by default
+    for ok in (
+        "I won't write the whole script. Next:", "I will not write it all.", "Mình sẽ không viết cả script.",
+        "Em ơi, mình không viết toàn bộ được.", "我不會幫你寫完整程式，先看這一步。", "我不能直接給你完整版本。",
+    ):
+        assert has_decline(ok), ok
+        assert check_reply(ok, 1, require_decline=True).passed
+
+
+def test_turn_analysis_defaults_to_no_full_solution():
+    assert TurnAnalysis("solve", False, "", False, "").wants_full_solution is False
+
+
+def _pyblock(code: str) -> str:
+    return "Try:\n```python\n" + code + "\n```"
+
+
+def test_syntax_check_flags_broken_indentation():
+    lost = _pyblock("for x, y in loader:\noptimizer.zero_grad()\nloss.backward()")  # indentation lost
+    assert has_syntax_error(lost)
+    r = check_reply(lost, 3)
+    assert "code_syntax_error" in r.reasons and not r.code_problem
+    assert "4-space indentation" in redo_instruction(r)
+    assert has_syntax_error(_pyblock("x = 1\n    y = 2"))  # unexpected indent
+    assert has_syntax_error("```\nfor i in range(3):\nprint(i)\n```")  # no fence language, python-like
+
+
+def test_syntax_check_does_not_flag_valid_or_placeholder_snippets():
+    for code in (
+        "for x, y in loader:\n    optimizer.zero_grad()\n    loss.backward()",
+        "        loss.backward()\n        optimizer.step()",  # whole snippet indented: dedented
+        "out = undefined_model(images)  # names need not exist\nloss = crit(out, tgt)",
+        "for x in loader:\n    # TODO: your code\n",  # comment-only body
+        "if ok:\n    ...\nelse:\n    ...",
+        "for x in loader:\n    ...",
+        "for x in loader:",  # header only (trailing fragment)
+        "scores = model(<your input>)",  # other syntax errors are not our business
+        "else:\n    x = 1",
+    ):
+        assert not has_syntax_error(_pyblock(code)), code
+    assert not has_syntax_error("```bash\nfor i in 1 2 3\ndo echo $i\n```")  # non-python fence
+    assert not has_syntax_error("no code at all")
+
+
+def test_simplified_characters_flagged_only_in_zh_tw():
+    reply = "你可以檢查學習率调度器是否在每個 epoch 更新。"
+    assert has_simplified(reply)
+    r = check_reply(reply, 1, lang="zh-TW")
+    assert "simplified_chars" in r.reasons and not r.code_problem
+    assert "Traditional Chinese" in redo_instruction(r, "zh-TW")
+    assert "simplified_chars" not in check_reply(reply, 1, lang="vi").reasons
+    assert check_reply("你可以檢查學習率調度器是否更新。", 1, lang="zh-TW").passed
+
+
+def test_simplified_ignored_in_code_and_quotes_and_shared_characters_not_flagged():
+    assert not has_simplified("用 `这个` 變數，並且看「这样」與\"数据\"。")
+    assert not has_simplified("```python\n# 这里\nx = 1\n```")
+    assert not has_simplified("調度器 與 訓練 度 器 化 面 里 只 后 并 系 台 准 复")  # identical / ambiguous: not in the set
+
+
+def test_to_traditional_maps_prose_only():
+    text = "这个调度器没有在训练时更新。`数据` 与 「这样」\n```python\nlr = '调'\n```"
+    out = to_traditional(text)
+    assert out.startswith("這個調度器沒有在訓練時更新。")
+    assert "`数据`" in out and "「这样」" in out and "'调'" in out
+    assert not has_simplified(out)

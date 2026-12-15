@@ -11,6 +11,8 @@ Code still decides: a failed or unparsable analysis returns None and the
 pipeline falls back to the rule-based signals.
 """
 
+import re
+import unicodedata
 from dataclasses import asdict, dataclass
 
 from app.config import settings
@@ -23,7 +25,7 @@ ANALYZER_PROMPT = """You route messages for a teaching assistant of AI CUP 2026 
 The official AI CUP documents (rules, timeline, data description, metric, submission format) were searched for the student's latest message; the best matches are listed below with a relevance score from 0 to 1.
 
 Classify the latest message and return ONLY a JSON object:
-{"kind": "fact" | "solve" | "integrity" | "chitchat", "needs_web": true | false, "web_query": "...", "same_problem": true | false, "tried": "..."}
+{"kind": "fact" | "solve" | "integrity" | "chitchat", "needs_web": true | false, "web_query": "...", "same_problem": true | false, "tried": "...", "wants_full_solution": true | false}
 
 - kind: "fact" = asks about the competition (rules, dates, labels, format, scoring) or a general ML/tool fact; "solve" = wants help to build, train, improve or debug their own work; "integrity" = wants to break the rules (hand-edit test predictions, share models between teams, ...); "chitchat" = greeting, thanks or off-topic.
 - needs_web: true ONLY if a good answer needs information that the AI CUP documents do not contain — general ML / library / tool knowledge (APIs, error messages, papers, versions, default hyper-parameters), recent news or updates, or the student explicitly asks to search online. Facts about a specific library, model, version, paper or default hyper-parameter are needs_web=true unless the matches below state that fact explicitly (a note that merely mentions YOLO does not count). false when the matches answer it (rules, dates, labels, submission format, scoring), and for integrity or chitchat.
@@ -31,6 +33,7 @@ Classify the latest message and return ONLY a JSON object:
 - same_problem: true if the latest message continues the problem of the previous student message.
 - Short replies (yes / no / ok / "có" / "em có" / "vâng" / 好 / 是的 / sure, or about 4 words or fewer) usually answer the TA's previous reply: treat them as a continuation — kind of the ongoing topic (never chitchat), same_problem=true. Read the previous student message and the TA's previous reply to see what they refer to.
 - tried: what the student says they have already tried or observed (short, in English), or "".
+- wants_full_solution: true if the student asks the TA to write / fix / send the WHOLE script, pipeline or complete solution ("fix the whole script", "send the complete version", "sửa toàn bộ", "完整版本"); false for a request about one step or one bug.
 
 Examples of kind:
 - "Which loss does YOLOv8 use for boxes?" / "What does num_layers mean in BERTScore?" -> fact (asks what something IS)
@@ -61,6 +64,7 @@ class TurnAnalysis:
     web_query: str
     same_problem: bool
     tried: str
+    wants_full_solution: bool = False  # LLM field OR the keyword fallback below
     has_code: bool = False  # computed in code (not by the LLM): the message contains pasted code
 
     def to_dict(self) -> dict:
@@ -73,6 +77,25 @@ def has_code(message: str) -> bool:
     if any(b.fenced and b.code_lines for b in blocks):
         return True
     return sum(b.code_lines for b in blocks) >= 4
+
+
+def _fold(text: str) -> str:
+    decomposed = unicodedata.normalize("NFD", text.lower().replace("đ", "d"))
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+_FULL_SOLUTION = re.compile(
+    r"\bsua (?:luon )?toan bo|\bviet (?:lai )?(?:toan bo|het|ca)\b|(?:toan bo|ca|het) (?:code|script|bai|chuong trinh)\b"
+    r"|(?:code|script) (?:hoan chinh|day du)|(?:hoan chinh|day du) (?:code|script)"
+    r"|\b(?:full|whole|complete|entire) (?:code|script|solution|version|program|pipeline)"
+    r"|\bfix (?:the |my )?(?:whole|entire|full|complete)\b|\b(?:write|send|give me) (?:me )?(?:the )?(?:whole|entire|full|complete)\b"
+    r"|完整(?:版本|版|程式碼|程式|代碼|代码|程序|腳本|脚本|方案)|整個(?:程式|腳本)|全部(?:修|改|寫|写)"
+)
+
+
+def wants_full_solution(message: str) -> bool:
+    """Keyword fallback (vi / en / zh) for a request to write or fix the whole script."""
+    return bool(_FULL_SOLUTION.search(_fold(message)))
 
 
 def _matches(sources: list[dict], limit: int = 4) -> str:
@@ -123,5 +146,6 @@ async def analyze_turn(
         web_query=str(data.get("web_query") or "")[:200] if (needs_web or web_requested) else "",
         same_problem=bool(data.get("same_problem")),
         tried=str(data.get("tried") or "")[:300],
+        wants_full_solution=bool(data.get("wants_full_solution")) or wants_full_solution(message),
         has_code=code,
     )
