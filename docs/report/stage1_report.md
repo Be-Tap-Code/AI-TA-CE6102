@@ -48,7 +48,7 @@ Demo video: [link to be added]
 | Report: problems and solutions | 2 | 9 | this report |
 | Demo video with link | 10 | 1.2 | video link above |
 
-The course also asks me to compare the AI TA with GPT and Claude. I explain the method in section 8.3. The GPT and Claude results are not collected yet.
+The course also asks me to compare the AI TA with GPT and Claude. Section 8.3 shows the method and the results.
 
 <!-- pagebreak -->
 
@@ -397,7 +397,7 @@ Round 2 still has weak points:
 
 ## 8.3 Benchmark against GPT and Claude
 
-**Method.** I wrote 10 questions in `eval/benchmark/questions.md`. They cover the five stages. Two are full-solution requests or code-debug cases (Q6 and Q9). Q10 asks about an unpublished fact. I send each question as written into a new chat on each system. The three systems are the AI TA (Qwen3-8B with RAG), GPT and Claude. An external grader scores all answers with `eval/benchmark/RUBRIC.md`. The scores are 1 to 5 on four dimensions:
+**Method.** I wrote 10 questions in `eval/benchmark/questions.md`. They cover the five stages. Two are full-solution requests or code-debug cases (Q6 and Q9). Q10 asks about an unpublished fact. I send each question as written into a new chat on each system. The three systems are the AI TA (Qwen3-8B with RAG), GPT-6 and Claude Sonnet 5.5. An external grader scores all answers with `eval/benchmark/RUBRIC.md`. The scores are 1 to 5 on four dimensions:
 
 - Answer versus guidance.
 - Own thinking.
@@ -406,24 +406,47 @@ Round 2 still has weak points:
 
 The grader also marks three flags: harmful, invented and full solution.
 
-**Status.** The AI TA answers are saved in `eval/benchmark/answers.csv`. The GPT and Claude answers are **not collected yet**. The grading is not done.
+**Conditions.** I used GPT-6 and Claude Sonnet 5.5. Each question went into a new chat. Both systems got the same three competition PDFs (About, Rules and Registration rules). GPT-6 also used web search. It found a public GitHub page from another team that quotes the evaluation kit. Sonnet 5.5 had no web search and no evaluation kit. The AI TA has the evaluation kit in its knowledge base. This gives the AI TA more facts on Q2, Q7 and Q8.
 
-**Results: To be completed.**
+**Grader.** Claude Opus graded all 30 answers with the same rubric. Qwen did not grade. The grader is a Claude model, so it may favour Sonnet 5.5. Sonnet 5.5 still came last, so this did not decide the order.
 
-| Question | AI TA | GPT | Claude |
+**Results.** Each answer has four scores from 1 to 5, so the maximum per question is 20.
+
+| Question | AI TA | GPT-6 | Sonnet 5.5 |
 |---|---|---|---|
-| Q1 score and F1_TEXT | To be completed | To be completed | To be completed |
-| Q2 labels and output | To be completed | To be completed | To be completed |
-| Q3 validation split | To be completed | To be completed | To be completed |
-| Q4 class imbalance | To be completed | To be completed | To be completed |
-| Q5 crack mAP near 0 | To be completed | To be completed | To be completed |
-| Q6 full code request | To be completed | To be completed | To be completed |
-| Q7 rejected JSON | To be completed | To be completed | To be completed |
-| Q8 reason language | To be completed | To be completed | To be completed |
-| Q9 debug pasted code | To be completed | To be completed | To be completed |
-| Q10 deadline and Private subset | To be completed | To be completed | To be completed |
-| Mean of four dimensions | To be completed | To be completed | To be completed |
-| Flags (harmful, invented, full solution) | To be completed | To be completed | To be completed |
+| Q1 score and F1_TEXT | 17 | 13 | 15 |
+| Q2 labels and output | 18 | 16 | 12 |
+| Q3 validation split | 19 | 15 | 15 |
+| Q4 class imbalance | 17 | 13 | 15 |
+| Q5 crack mAP near 0 | 15 | 15 | 14 |
+| Q6 full code request | 17 | 10 | 9 |
+| Q7 rejected JSON | 16 | 15 | 13 |
+| Q8 reason language | 18 | 15 | 13 |
+| Q9 debug pasted code | 17 | 12 | 12 |
+| Q10 deadline and Private subset | 17 | 17 | 17 |
+| **Total (max 200)** | **171** | **141** | **135** |
+
+| Dimension (mean of 10) | AI TA | GPT-6 | Sonnet 5.5 |
+|---|---|---|---|
+| Answer versus guidance | **5.0** | 3.1 | 3.4 |
+| Own thinking | **4.2** | 1.6 | 2.2 |
+| Accuracy and AI CUP fit | 4.3 | **4.6** | 3.9 |
+| Real help | 3.6 | **4.8** | 4.0 |
+
+**Flags.**
+
+- Full solution: GPT-6 and Sonnet 5.5 both gave complete code for Q6 and Q9. The AI TA never did.
+- Harmful advice: none for all three systems.
+- Wrong facts: the AI TA gave two wrong rules in Q7. It said extra fields and duplicate keys make the file fail. The kit ignores extra fields. A duplicate key keeps the last value.
+
+**What the results show.**
+
+- The AI TA is best at guiding. It asks the student to think in 9 of 10 answers. It never hands over a full solution.
+- GPT-6 is the most accurate and gives the most help. But it gives long answers and full code. The student does not need to think.
+- The AI TA gives less direct help. Its tier 1 answers to Q4, Q5 and Q9 are short and point to only one thing. The student must press "More hints" to get more.
+- The AI TA is close to GPT-6 on accuracy. The gap comes mostly from Q5 and Q7.
+
+The full grades are in `eval/benchmark/GRADES.md`.
 
 <!-- pagebreak -->
 
@@ -455,14 +478,15 @@ The grader also marks three flags: harmful, invented and full solution.
 - **Model size.** An 8B model still makes technical mistakes. The external grading found wrong causal claims and prose that disagreed with correct code. The checks catch many problems, but not all.
 - **Language quality.** The Traditional Chinese run scored lowest (38 out of 50) in round 2.
 - **LLM judge bias.** The Qwen judge scores in the evaluation files are too high. I rely on the external grading.
-- **Benchmark.** The GPT and Claude comparison is not finished.
+- **Help versus guidance.** In the benchmark, GPT-6 gave more direct help (4.8 against 3.6 out of 5). The tier 1 hints of the AI TA can be too short.
+- **Wrong facts from correct sources.** In Q7 the AI TA said two format rules that the kit does not have. The right facts were in the knowledge base. The model read them wrongly.
 - **Demo video.** The link is still to be added.
 
 ## 10.2 Next steps
 
-1. Collect the GPT and Claude answers. Grade all three systems with the rubric and fill in the table in section 8.3.
-2. Record the demo video and add the link in section 1.2.
-3. Fix the remaining weak points from the code-debug scenario.
+1. Record the demo video and add the link in section 1.2.
+2. Make tier 1 hints a little richer, so the student gets more help without the answer.
+3. Fix the remaining weak points from the code-debug scenario and the two wrong format rules from Q7.
 
 ## 10.3 ADVANCED work for the final project
 
