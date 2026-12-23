@@ -29,3 +29,6 @@ frontend/dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# demo video build outputs
+docs/video/build/
