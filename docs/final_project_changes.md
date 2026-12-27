@@ -32,8 +32,28 @@ It is saved with the message (`check.info`), so it is still there after a reload
 - **Viewer:** `scripts/show_blocked.py` prints them next to the reply that was shown.
 
 ## Tests
-- `tests/test_local_mode.py` adds 7 tests (153 in total). They cover the Ollama payload and the thinking switch, the out-of-tokens retry, an older Ollama, a missing model, embeddings with no rerank, the info bar and the blocked-attempts log for both the output check and the critic.
-- An end-to-end run against a stand-in Ollama server (ingest → one turn → log verify) also passed. The real `qwen3:8b` has not been run in this branch yet.
+- `tests/test_local_mode.py` adds 9 tests. They cover the Ollama payload and the thinking switch, the out-of-tokens retry, an older Ollama, a missing model, embeddings with no rerank, the info bar and the blocked-attempts log for both the output check and the critic.
+- 155 tests pass, on Linux and on Windows.
+- The system ran end to end on the RTX 3080 with the real `qwen3:8b`: see section 4.
+
+## 4. Fixes from the first real run (RTX 3080 20 GB, Ollama 0.40, qwen3:8b)
+| Problem seen with the real model | Fix |
+|---|---|
+| The first question took 116 s, because the model was loaded on demand. | The backend loads both models when it starts (`ollama_warmup`), with the same `num_ctx` as real calls. After the fix the first question took 25.8 s. |
+| At tier 3 the tutor wrote the whole `Dataset` class 3 times. The rewriter kept the class, so its rewrite was rejected and all the code was stripped: the student got no example. | When the code checks still fail after the retries, the draft goes to the rewriter with the exact code rule (`code_rule_note`). The redo prompt now also says "no `class`/`def` line, one step only". After the fix, tier 3 gave a one-step example (read one label file, with TODOs). |
+| Every tier started with the same "I will not write the whole script" line. | The decline is asked for only on the turn where the student asks. More hints is not a new request. |
+| The info bar showed "Judge: pass" over a reply that the rewriter had written. | The bar now shows `rewrite` when the reply was rewritten (`forced_by_output_check` in the log). |
+
+Measured on real turns:
+- A turn took 19–42 s (thinking on for problem-solving turns, plus the judge with thinking).
+- VRAM in use was 10.2 of 20 GB.
+- The hash chain stayed intact.
+- The automatic tier worked: after "I tried X, still stuck" twice, the tier moved from 1 to 2 with reason `stuck_no_progress`, with no button pressed. This was seen both in the smoke test and in the web UI.
+- Raw results are in `final_project/logs/smoke.md` (before the fixes) and `smoke2.md` (after).
+
+Weaknesses still seen (for the evaluation section):
+- At tier 1 the tutor sometimes already names the concrete fix (for example "split by group with GroupKFold"), and the judge still says pass. The tier-1 rule is not always kept, and the judge, which is the same model, misses it.
+- For fact questions (for example how F1_TIoU is computed) the TA gives the full formula at tier 1. This is by design (facts are not solutions), but it is long.
 
 ## Not done yet
 - A per-turn hint plan (艾真's idea) was not added as a separate feature. The base planner already re-plans every turn: it builds a TURN PLAN with `student_idea`, `tried`, `next_step` and `avoid`.

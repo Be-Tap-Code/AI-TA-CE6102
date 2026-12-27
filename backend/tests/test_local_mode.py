@@ -229,6 +229,7 @@ def test_code_rule_failure_is_sent_to_the_rewriter(client, monkeypatch):
     assert "class" in seen["critique"].tier_violation and "at most 10" in seen["critique"].tier_violation
     assert answer["content"].startswith("Start with one label file")  # the rewrite, not stripped code
     assert answer["info"]["critic_rewritten"] and not answer["check"]["fallback_stripped"]
+    assert answer["info"]["critic"] == "rewrite" and answer["info"]["forced_by_output_check"]
     record = logger.read_records(tid)[-1]
     assert record["critic"]["forced_by_output_check"]
 

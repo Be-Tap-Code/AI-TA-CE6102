@@ -232,7 +232,10 @@ def info_bar(*, started: float, tier: int, decision, action: str, analysis, thin
         "progress": bool(analysis and analysis.progress),
         "check_blocked": sum(1 for a in attempts if not a["passed"] and a.get("replaced_by") != "rewriter"),
         "regenerations": max(0, len(attempts) - 1),
-        "critic": crit.get("verdict") if critic_info else None,  # pass | rewrite | None (off or unreachable)
+        # pass | rewrite | None (off or unreachable); "rewrite" also when the output check sent the draft
+        # to the rewriter after the judge said pass, so the bar never shows "pass" over a rewritten reply
+        "critic": ("rewrite" if critic_info and critic_info.get("rewritten") else crit.get("verdict")) if critic_info else None,
+        "forced_by_output_check": bool(critic_info and critic_info.get("forced_by_output_check")),
         "critic_rewritten": bool(critic_info and critic_info.get("rewritten")),
         "sources": [
             {"n": i, "title": s["title"], "section": s.get("section"), "page": s.get("page"),
