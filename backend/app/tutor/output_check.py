@@ -436,6 +436,9 @@ def redo_instruction(result: CheckResult, lang: str | None = None) -> str:
             "Rewrite it as a hint for the student: explain the idea and the next step in words, ask a guiding "
             "question, and do not write a complete function or class. "
             + (f"If you show code, keep it to at most {result.limit} short lines with TODOs." if result.limit else "Do not include any code block.")
+            + (" Do not write any `class` or `def` line at all: show only the few plain statements of ONE step "
+               "(for example how to read one label file), and let the student build the rest."
+               if result.has_definition and result.limit else "")
         )
     text += "Rewrite it: keep it short, add the NEW next step for the student, and end with a guiding question."
     if result.web_uncited:

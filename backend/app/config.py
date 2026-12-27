@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     ollama_embed_model: str = "bge-m3"
     ollama_num_ctx: int = 8192  # Ollama's default (2048-4096) is too short for prompt + 6 sources + history
     ollama_keep_alive: str = "30m"
+    ollama_warmup: bool = True  # load both models into the GPU when the backend starts
     # the bge-reranker step needs the Kaggle embed server; Ollama has no rerank API
     rerank_enabled: bool = True
 

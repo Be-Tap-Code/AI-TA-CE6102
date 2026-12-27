@@ -1,7 +1,9 @@
 """FastAPI entrypoint:  uvicorn app.main:app --reload --port 8000  (from backend/)."""
 
-from fastapi import FastAPI
+import asyncio
+
 import httpx
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
@@ -18,8 +20,24 @@ app.include_router(chat.router)
 
 
 @app.on_event("startup")
-def _startup() -> None:
+async def _startup() -> None:
     init_db()
+    if settings.local and settings.ollama_warmup:
+        asyncio.create_task(_warm_up_ollama())
+
+
+async def _warm_up_ollama() -> None:
+    """Load qwen3:8b and bge-m3 into the GPU in the background, so the first student question
+    does not wait for the model to load (measured on an RTX 3080: 116 s cold vs about 20 s warm)."""
+    base = settings.ollama_base_url.rstrip("/")
+    try:
+        async with httpx.AsyncClient(timeout=300.0) as client:
+            await client.post(f"{base}/api/chat", json={"model": settings.ollama_llm_model, "messages": [],
+                                                        "keep_alive": settings.ollama_keep_alive})
+            await client.post(f"{base}/api/embed", json={"model": settings.ollama_embed_model, "input": ["warm up"],
+                                                         "keep_alive": settings.ollama_keep_alive})
+    except httpx.HTTPError:
+        pass  # /api/health reports a missing Ollama or model
 
 
 @app.get("/api/health")

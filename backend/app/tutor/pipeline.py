@@ -192,6 +192,17 @@ def _question_first_message(thread: ChatThread, question_no: int) -> str | None:
     return None
 
 
+def code_rule_note(result) -> str:
+    """What the rewriter must change so the code checks pass (code has the last word)."""
+    if result.limit == 0:
+        return f"the draft has {result.code_lines} code lines but this hint level allows no code at all: explain in words only"
+    note = f"the draft has {result.code_lines} code lines but at most {result.limit} are allowed at this hint level"
+    if result.has_definition:
+        note += "; it also writes a complete class or function. Do not write any `class` or `def` line"
+    return note + (". Keep ONE short example of plain statements for a single step (for example reading one "
+                   "label file), with a TODO where the student continues")
+
+
 def blocked_attempts(attempts: list[dict]) -> list[dict]:
     """Drafts that were not shown: failed the code checks, or were replaced by the critic's rewrite."""
     out = []
@@ -331,7 +342,11 @@ async def run_turn(
             web_error = str(exc)
             yield {"event": "web_error", "message": web_error}
         yield {"event": "web_sources", "sources": web_sources}
-    full_solution = bool(analysis and analysis.wants_full_solution) or wants_full_solution(message)
+    # The decline is said once, when the student asks for the full solution; "More hints" is not
+    # a new request (seen on qwen3:8b: every tier started with the same "I will not write it" line).
+    full_solution = action != "more_hints" and (
+        bool(analysis and analysis.wants_full_solution) or wants_full_solution(message)
+    )
     check = lambda text: check_reply(  # noqa: E731
         text, tier, previous=previous, require_example=more, require_web_cite=bool(web_sources), lang=lang,
         kind=analysis.kind if analysis else None, debug_code=debug_code, require_decline=full_solution,
@@ -393,6 +408,13 @@ async def run_turn(
             student_code=(first_msg or message) if debug_code else None,
         )
         critic_info = {"critique": critic.critique_log(crit), "rewritten": False}
+        if not result.passed and result.code_problem:
+            # the retries did not fix the code rules: hand them to the rewriter explicitly, otherwise it
+            # keeps the class/def it was given and its rewrite is rejected too (seen on qwen3:8b, tier 3)
+            crit = crit or critic.Critique()
+            crit.verdict = "rewrite"
+            crit.tier_violation = "; ".join(filter(None, [crit.tier_violation, code_rule_note(result)]))
+            critic_info["forced_by_output_check"] = result.reasons
         if crit is not None and crit.needs_rewrite:
             yield {"event": "rewrite", "issues": crit.to_dict()}
             new = await critic.rewrite(

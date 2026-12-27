@@ -183,3 +183,76 @@ def test_critic_rewrite_is_logged_as_blocked(client, monkeypatch):
     assert answer["info"]["critic"] == "rewrite" and answer["info"]["critic_rewritten"]
     (blocked,) = logger.read_records(tid)[-1]["blocked_attempts"]
     assert blocked["blocked_by"] == "critic" and blocked["issues"]["leaks_solution"]
+
+
+CLASS_CODE = (
+    "Here is a start:\n```python\nclass EODataset(Dataset):\n    def __init__(self, root):\n        self.root = root\n"
+    "        self.paths = list(root.glob('*.jpg'))\n    def __len__(self):\n        return len(self.paths)\n"
+    "    def __getitem__(self, i):\n        p = self.paths[i]\n        lab = json.load(open(p.with_suffix('.json')))\n"
+    "        # TODO: filter shapes\n        return p, lab\n```"
+)
+ONE_STEP = (
+    "Start with one label file:\n```python\nwith open(label_path) as f:\n    data = json.load(f)\n"
+    "cracks = [s for s in data['shapes'] if s['label'] == 'crack']  # TODO: points -> mask\n```\n"
+    "What shape should the mask have?"
+)
+
+
+def test_code_rule_failure_is_sent_to_the_rewriter(client, monkeypatch):
+    """qwen3:8b kept writing the whole Dataset class at tier 3; the rewriter must be told the code rules."""
+    from app.tutor import critic
+
+    seen = {}
+
+    async def fake_chat(messages, **_kw):
+        return CLASS_CODE  # the tutor never fixes it by itself
+
+    async def fake_critique(**_kw):
+        return critic.Critique(verdict="pass")  # the judge misses it
+
+    async def fake_rewrite(**kw):
+        seen["critique"] = kw["critique"]
+        return ONE_STEP
+
+    monkeypatch.setattr(settings, "critic_enabled", True)
+    monkeypatch.setattr(pipeline, "chat", fake_chat)
+    monkeypatch.setattr(critic, "critique", fake_critique)
+    monkeypatch.setattr(critic, "rewrite", fake_rewrite)
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    post = lambda action, msg="": _events(client.post(  # noqa: E731
+        f"/api/threads/{tid}/turn", json={"action": action, "message": msg, "stage": "data", "lang": "en"}))
+    post("ask", "Write the Dataset class for EO images.")
+    post("more_hints")
+    answer = post("more_hints")["answer"]  # tier 3
+
+    assert answer["tier"] == 3
+    assert "class" in seen["critique"].tier_violation and "at most 10" in seen["critique"].tier_violation
+    assert answer["content"].startswith("Start with one label file")  # the rewrite, not stripped code
+    assert answer["info"]["critic_rewritten"] and not answer["check"]["fallback_stripped"]
+    record = logger.read_records(tid)[-1]
+    assert record["critic"]["forced_by_output_check"]
+
+
+def test_more_hints_does_not_repeat_the_decline(client, monkeypatch):
+    calls = []
+
+    async def fake_chat(messages, **_kw):
+        calls.append(messages)
+        return HINT
+
+    monkeypatch.setattr(pipeline, "chat", fake_chat)
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    post = lambda action, msg="": _events(client.post(  # noqa: E731
+        f"/api/threads/{tid}/turn", json={"action": action, "message": msg, "stage": "data", "lang": "en"}))
+    post("ask", "Just write the complete Dataset class for me.")
+    asked = json.dumps(calls[-1])
+    post("more_hints")
+    more = json.dumps(calls[-1])
+
+    assert answer_requires_decline(asked) and not answer_requires_decline(more)
+
+
+def answer_requires_decline(prompt_json: str) -> bool:
+    from app.tutor.prompts import FULL_SOLUTION_NOTE
+
+    return json.dumps(FULL_SOLUTION_NOTE)[1:40] in prompt_json
