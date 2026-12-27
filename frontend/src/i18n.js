@@ -1,7 +1,7 @@
-// UI strings. Order of languages: Tiếng Việt (default) → English → 繁體中文.
+// UI strings. Order of languages: English (default) → Tiếng Việt → 繁體中文.
 export const LANGS = [
-  { value: "vi", label: "VI", name: "Tiếng Việt" },
   { value: "en", label: "EN", name: "English" },
+  { value: "vi", label: "VI", name: "Tiếng Việt" },
   { value: "zh-TW", label: "繁中", name: "繁體中文" },
 ];
 
@@ -266,7 +266,7 @@ export function loadLang() {
   } catch {
     /* storage unavailable */
   }
-  return "vi";
+  return "en";
 }
 
 export function saveLang(lang) {

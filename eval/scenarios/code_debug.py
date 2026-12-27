@@ -132,7 +132,7 @@ def to_markdown(lang: str, turns: list[dict]) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--lang", default="vi", choices=list(MESSAGES))
+    parser.add_argument("--lang", default="en", choices=list(MESSAGES))
     parser.add_argument("--tag", default="")
     args = parser.parse_args()
     turns = asyncio.run(run(args.lang))

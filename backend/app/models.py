@@ -43,7 +43,7 @@ class ChatThread(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     title: Mapped[str] = mapped_column(String, default="")
-    lang: Mapped[str] = mapped_column(String, default="vi")
+    lang: Mapped[str] = mapped_column(String, default="en")
     # tier state of the current question: 1..3, reset by "New question"
     tier: Mapped[int] = mapped_column(Integer, default=1)
     question_no: Mapped[int] = mapped_column(Integer, default=1)

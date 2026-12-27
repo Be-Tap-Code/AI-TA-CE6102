@@ -30,6 +30,7 @@ This repo is the team's working copy for the Final Project. It is built on Happy
 | Quan | Ran the whole system on one PC with Ollama (`qwen3:8b` + `bge-m3`), no Kaggle needed (Kaggle mode unchanged) |
 | Quan (idea from 又萱) | Info bar under every answer: tier and why, output check, judge verdict, time, model, `[S#]` sources with scores |
 | Quan (idea from 又萱) | Log of every blocked draft with the reason, plus `backend/scripts/show_blocked.py` |
+| Quan | English is now the default UI and answer language, for the English presentation (VI and 繁中 still available) |
 | Quan | First real run on an RTX 3080, with 5 problems found and fixed (below). Added 9 tests, 155 in total, passing on Linux and Windows |
 | 艾真 (idea) | Planning hints so they stay coherent. Happy's planner already re-plans every turn (`student_idea`, `tried`, `next_step`, `avoid`) |
 

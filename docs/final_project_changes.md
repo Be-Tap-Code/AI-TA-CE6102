@@ -55,6 +55,12 @@ Weaknesses still seen (for the evaluation section):
 - At tier 1 the tutor sometimes already names the concrete fix (for example "split by group with GroupKFold"), and the judge still says pass. The tier-1 rule is not always kept, and the judge, which is the same model, misses it.
 - For fact questions (for example how F1_TIoU is computed) the TA gives the full formula at tier 1. This is by design (facts are not solutions), but it is long.
 
+## 5. English is the default language
+The final presentation is in English, so the UI and the answers now start in English. Vietnamese and Traditional Chinese are still one click away; a language the user picked is remembered.
+- Frontend: `loadLang()` falls back to `en`; EN is the first option; `<html lang="en">`; the empty state and banners take the page language instead of a fixed `vi`.
+- Backend: new threads and turns default to `en` (`models.py`, `routers/chat.py`, `pipeline.py`).
+- Eval: `eval/scenarios/code_debug.py` defaults to `--lang en`.
+
 ## Not done yet
 - A per-turn hint plan (艾真's idea) was not added as a separate feature. The base planner already re-plans every turn: it builds a TURN PLAN with `student_idea`, `tried`, `next_step` and `avoid`.
 - The before/after evaluation on the Stage 2 questions (old TA vs this one) is still to do. It must run with the real model.

@@ -21,14 +21,14 @@ router = APIRouter(prefix="/api")
 
 
 class ThreadCreate(BaseModel):
-    lang: str = "vi"
+    lang: str = "en"
 
 
 class TurnRequest(BaseModel):
     action: Literal["ask", "more_hints", "new_question"] = "ask"
     message: str = ""
     stage: str = "task"
-    lang: str = "vi"
+    lang: str = "en"
     web: bool = False  # student turned on external web search for this turn
 
 

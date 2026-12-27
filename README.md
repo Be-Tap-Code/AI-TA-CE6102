@@ -12,7 +12,7 @@ The AI TA guides students toward answers instead of handing them over:
 - checks every reply in code before the student sees it (blocks full solutions);
 - logs every turn (time, AI CUP stage, tier) in a tamper-evident log.
 
-UI and answers: **Tiếng Việt** (default) · English · 繁體中文.
+UI and answers: **English** (default) · Tiếng Việt · 繁體中文.
 
 ## Stack
 - LLM: Qwen3-8B on vLLM (Kaggle 2×T4), OpenAI-compatible API, **or** `qwen3:8b` on Ollama on your own PC (see below)

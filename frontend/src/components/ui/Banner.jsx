@@ -18,7 +18,7 @@ export default function Banner({ tone = "info", icon, action, className = "", ch
       className={`flex items-start gap-2.5 rounded-xl px-3.5 py-2.5 text-subhead ${t.cls} ${className}`}
     >
       <Icon name={icon ?? t.icon} size={17} className="mt-px" />
-      <div lang="vi" className="text-justified min-w-0 flex-1 leading-snug">{children}</div>
+      <div className="text-justified min-w-0 flex-1 leading-snug">{children}</div>
       {action}
     </div>
   );

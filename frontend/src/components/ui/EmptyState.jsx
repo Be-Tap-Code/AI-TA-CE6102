@@ -14,7 +14,7 @@ export default function EmptyState({ icon, title, description, action, compact =
         </span>
       ) : null}
       {title ? <h3 className="text-headline font-semibold text-label">{title}</h3> : null}
-      {description ? <p lang="vi" className="text-justified text-justified-center max-w-sm text-body text-label-2">{description}</p> : null}
+      {description ? <p className="text-justified text-justified-center max-w-sm text-body text-label-2">{description}</p> : null}
       {action ? <div className="mt-2">{action}</div> : null}
     </div>
   );

@@ -250,7 +250,7 @@ async def run_turn(
     db: Session, thread: ChatThread, action: Action, message: str, stage: str, lang: str, web: bool = False
 ) -> AsyncIterator[dict]:
     started = time.perf_counter()  # for the info bar (response time of the whole turn)
-    lang = lang if lang in LANGS else "vi"
+    lang = lang if lang in LANGS else "en"
     stage = stage if stage in STAGES else "task"
     message = (message or "").strip()
     if action == "more_hints" and not message:
