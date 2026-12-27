@@ -32,8 +32,10 @@ async def _warm_up_ollama() -> None:
     base = settings.ollama_base_url.rstrip("/")
     try:
         async with httpx.AsyncClient(timeout=300.0) as client:
+            # same num_ctx as real calls, otherwise Ollama reloads the model on the first question
             await client.post(f"{base}/api/chat", json={"model": settings.ollama_llm_model, "messages": [],
-                                                        "keep_alive": settings.ollama_keep_alive})
+                                                        "keep_alive": settings.ollama_keep_alive,
+                                                        "options": {"num_ctx": settings.ollama_num_ctx}})
             await client.post(f"{base}/api/embed", json={"model": settings.ollama_embed_model, "input": ["warm up"],
                                                          "keep_alive": settings.ollama_keep_alive})
     except httpx.HTTPError:
