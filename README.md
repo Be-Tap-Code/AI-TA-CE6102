@@ -1,5 +1,8 @@
 # CE6102 AI TA — AI CUP 2026 Solar Panel Defect Tutor
 
+> **Final Project (team):** the extended AI TA. It is built on Happy's AI TA ([ntphuc149/CE6102_AITA](https://github.com/ntphuc149/CE6102_AITA)), with its history kept.
+> For the team status, roles and what to test, see **[PROGRESS.md](PROGRESS.md)**. For the changes, see [docs/final_project_changes.md](docs/final_project_changes.md).
+
 A guided AI teaching assistant for **AI CUP 2026 — Solar Panel Defect Detection and Root Cause Analysis** (few-shot learning, data generation, multimodal VLMs).
 
 The AI TA guides students toward answers instead of handing them over:
@@ -50,4 +53,4 @@ eval/      answer-quality evaluation suite
 scripts/   helper scripts (Kaggle launch, ...)
 ```
 
-Status: under construction (Stage 1 — basic AI TA).
+Status: Final Project in progress. The advanced tiers and the judge/rewriter run end to end on one PC with Ollama (see [PROGRESS.md](PROGRESS.md)).
