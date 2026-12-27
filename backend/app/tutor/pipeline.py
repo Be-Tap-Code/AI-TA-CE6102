@@ -8,6 +8,7 @@ and as a last resort the code is stripped.
 
 import json
 import re
+import time
 import unicodedata
 from collections.abc import AsyncIterator
 from datetime import datetime
@@ -191,9 +192,50 @@ def _question_first_message(thread: ChatThread, question_no: int) -> str | None:
     return None
 
 
+def blocked_attempts(attempts: list[dict]) -> list[dict]:
+    """Drafts that were not shown: failed the code checks, or were replaced by the critic's rewrite."""
+    out = []
+    for i, a in enumerate(attempts, 1):
+        if a.get("replaced_by") == "rewriter":
+            out.append({"attempt": i, "blocked_by": "critic", "issues": a.get("critic_issues"), "draft": a["draft"]})
+        elif not a["passed"]:
+            out.append({"attempt": i, "blocked_by": "output_check", "reasons": a["reasons"],
+                        "code_lines": a.get("code_lines"), "draft": a["draft"]})
+    return out
+
+
+def info_bar(*, started: float, tier: int, decision, action: str, analysis, thinking: bool, attempts: list[dict],
+             critic_info: dict | None, sources: list[dict], degraded: str | None) -> dict:
+    """What the info bar under each answer shows (also saved with the message and in the log):
+    hint tier and why, output check, judge, response time, model and the [S#] sources with scores."""
+    crit = (critic_info or {}).get("critique") or {}
+    return {
+        "elapsed_s": round(time.perf_counter() - started, 1),
+        "model": settings.model_label,
+        "provider": settings.provider,
+        "thinking": thinking,
+        "tier": tier,
+        # why the tier is what it is: stuck_no_progress / new_problem (auto), or the button pressed
+        "tier_reason": decision.reason if decision.auto else {"more_hints": "button", "new_question": "new_question"}.get(action, ""),
+        "stuck": bool(analysis and analysis.stuck),
+        "progress": bool(analysis and analysis.progress),
+        "check_blocked": sum(1 for a in attempts if not a["passed"] and a.get("replaced_by") != "rewriter"),
+        "regenerations": max(0, len(attempts) - 1),
+        "critic": crit.get("verdict") if critic_info else None,  # pass | rewrite | None (off or unreachable)
+        "critic_rewritten": bool(critic_info and critic_info.get("rewritten")),
+        "sources": [
+            {"n": i, "title": s["title"], "section": s.get("section"), "page": s.get("page"),
+             "score": s.get("score"), "score_kind": s.get("score_kind"), "cosine": s.get("cosine")}
+            for i, s in enumerate(sources, 1)
+        ],
+        "retrieval_degraded": degraded,
+    }
+
+
 async def run_turn(
     db: Session, thread: ChatThread, action: Action, message: str, stage: str, lang: str, web: bool = False
 ) -> AsyncIterator[dict]:
+    started = time.perf_counter()  # for the info bar (response time of the whole turn)
     lang = lang if lang in LANGS else "vi"
     stage = stage if stage in STAGES else "task"
     message = (message or "").strip()
@@ -266,9 +308,13 @@ async def run_turn(
         "action": action, "stage": stage, "tier": tier, "lang": lang, "content": message, "web": web,
     })
     best = retrieval.get("best_score")
+    best_cos = retrieval.get("best_cosine")
     kb_lacks = (
         best is not None and best < settings.web_suggest_below
-        and (retrieval.get("best_cosine") or 0.0) < settings.web_suggest_cosine_below
+        and (best_cos or 0.0) < settings.web_suggest_cosine_below
+    ) or (  # no reranker (local Ollama mode): the bge-m3 cosine alone decides
+        best is None and not settings.rerank_enabled and best_cos is not None
+        and best_cos < settings.web_suggest_cosine_below
     )
     # LLM judgement first; an explicit "search online / latest news" request always counts
     # (precise keywords), and without an analysis the KB-score signal stands in for the LLM.
@@ -358,7 +404,8 @@ async def run_turn(
                 new_result = check(new)
                 if new_result.passed or not new_result.code_problem:
                     attempts.append({"passed": new_result.passed, "reasons": new_result.reasons,
-                                     "code_lines": new_result.code_lines, "draft": draft, "replaced_by": "rewriter"})
+                                     "code_lines": new_result.code_lines, "draft": draft, "replaced_by": "rewriter",
+                                     "critic_issues": crit.to_dict()})
                     draft, result = new, new_result
                     critic_info["rewritten"] = True
                     critic_info["rewrite_reasoning"] = (critic.last_rewrite_reasoning.get() or "")[:2000] or None
@@ -383,6 +430,10 @@ async def run_turn(
         "critic_verdict": (critic_info or {}).get("critique", {}) and critic_info["critique"].get("verdict"),
         "critic_rewritten": bool(critic_info and critic_info["rewritten"]),
     }
+    check_info["info"] = info_bar(
+        started=started, tier=tier, decision=decision, action=action, analysis=analysis, thinking=thinking,
+        attempts=attempts, critic_info=critic_info, sources=sources, degraded=retrieval["degraded"],
+    )
     assistant = ChatMessage(
         thread_id=thread.id, role="assistant", content=final, stage=stage, tier=tier, question_no=question_no,
         lang=lang, sources_json=json.dumps(sources, ensure_ascii=False), check_json=json.dumps(check_info),
@@ -396,6 +447,8 @@ async def run_turn(
         "sources": [s["chunk_id"] for s in sources], "retrieval_degraded": retrieval["degraded"],
         "check": check_info,
         "blocked_drafts": [a["draft"] for a in attempts if not a["passed"]],
+        # every draft the student never saw, with WHY it was not shown (output check or critic)
+        "blocked_attempts": blocked_attempts(attempts),
         "web": web, "web_urls": [w["url"] for w in web_sources], "web_error": web_error,
         "removed_citations": removed_citations, "kb_best_score": best, "suggested_web": suggest_web,
         "analysis": analysis.to_dict() if analysis else None, "tier_policy": tier_policy, "thinking": thinking, "debug_code": debug_code,
@@ -404,5 +457,5 @@ async def run_turn(
     })
     yield {
         "event": "answer", "message_id": assistant.id, "content": final, "check": check_info, "tier": tier,
-        "web_sources": web_sources, "suggest_web": suggest_web,
+        "web_sources": web_sources, "suggest_web": suggest_web, "info": check_info["info"],
     }

@@ -18,6 +18,10 @@ from app.kb.tokenize import to_fts_query
 from app.models import KbChunk
 
 RRF_K = 60
+
+
+class _NoRerank(Exception):
+    """The reranker is switched off (local Ollama mode)."""
 _SHINGLE_DROP = re.compile(r"[\W_]+")
 
 
@@ -32,8 +36,9 @@ def _bm25(db: Session, query: str) -> list[int]:
     return [r for (r,) in rows]
 
 
-async def _vector(chunks: list[KbChunk], query: str) -> tuple[list[int], str | None, float | None]:
-    embedded = [c for c in chunks if c.embedding is not None and c.embedding_model == settings.embed_model_name]
+async def _vector(chunks: list[KbChunk], query: str, cosines: dict[int, float] | None = None
+                  ) -> tuple[list[int], str | None, float | None]:
+    embedded = [c for c in chunks if c.embedding is not None and c.embedding_model == settings.embedding_tag]
     if not embedded:
         return [], "no embeddings yet (run scripts/ingest_kb.py with the embed server up)", None
     try:
@@ -43,6 +48,8 @@ async def _vector(chunks: list[KbChunk], query: str) -> tuple[list[int], str | N
     matrix = np.stack([from_blob(c.embedding) for c in embedded])
     sims = matrix @ qvec
     order = np.argsort(-sims)[: settings.rag_branch_depth]
+    if cosines is not None:
+        cosines.update({embedded[i].id: float(sims[i]) for i in order})
     return [embedded[i].id for i in order], None, float(sims.max())
 
 
@@ -73,7 +80,8 @@ async def retrieve(db: Session, query: str, top_k: int | None = None) -> dict:
     by_id = {c.id: c for c in chunks}
 
     bm25 = [cid for cid in _bm25(db, query) if cid in by_id]
-    vec, degraded, best_cosine = await _vector(chunks, query)
+    cosines: dict[int, float] = {}
+    vec, degraded, best_cosine = await _vector(chunks, query, cosines)
     fused: dict[int, float] = {}
     for ranking, weight in ((bm25, settings.rag_bm25_weight), (vec, 1.0)):
         for rank, cid in enumerate(ranking):
@@ -86,6 +94,8 @@ async def retrieve(db: Session, query: str, top_k: int | None = None) -> dict:
 
     scores: dict[int, float] = {}
     try:
+        if not settings.rerank_enabled:
+            raise _NoRerank
         raw = await rerank_texts(query, [embedding_text(by_id[cid]) for cid in shortlist])
         scores = dict(zip(shortlist, raw))
         shortlist = sorted(shortlist, key=lambda cid: scores[cid], reverse=True)
@@ -93,6 +103,8 @@ async def retrieve(db: Session, query: str, top_k: int | None = None) -> dict:
         # keep a few candidates even when the reranker scores them low: it is weak on a Vietnamese
         # question vs Chinese/English passages, and one surviving chunk can hide the right one
         shortlist = relevant if len(relevant) >= settings.rag_min_sources else shortlist[: settings.rag_min_sources]
+    except _NoRerank:
+        pass  # local mode: the RRF order (BM25 + bge-m3) is the final order
     except EmbedError as exc:
         degraded = (degraded + "; " if degraded else "") + f"no rerank ({exc})"
 
@@ -110,6 +122,9 @@ async def retrieve(db: Session, query: str, top_k: int | None = None) -> dict:
                 "page": c.page,
                 "text": c.text,
                 "score": round(scores.get(cid, fused.get(cid, 0.0)), 4),
+                # what "score" is, for the info bar: reranker relevance, else the RRF fusion value
+                "score_kind": "rerank" if cid in scores else "rrf",
+                "cosine": round(cosines[cid], 4) if cid in cosines else None,
             }
         )
     best = max(scores.values()) if scores else None  # rerank relevance of the best chunk, None without rerank

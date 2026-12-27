@@ -178,14 +178,14 @@ async def embed_pending(db: Session) -> dict:
     if the server is down (BM25 keeps working meanwhile)."""
     pending = [
         c for c in db.query(KbChunk).all()
-        if c.embedding is None or c.embedding_model != settings.embed_model_name
+        if c.embedding is None or c.embedding_model != settings.embedding_tag
     ]
     if not pending:
         return {"embedded": 0}
     vectors = await embed_texts([embedding_text(c) for c in pending])
     for chunk, vec in zip(pending, vectors):
         chunk.embedding = to_blob(vec)
-        chunk.embedding_model = settings.embed_model_name
+        chunk.embedding_model = settings.embedding_tag
     db.commit()
     return {"embedded": len(pending)}
 

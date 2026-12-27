@@ -34,6 +34,42 @@ function Sources({ sources, t }) {
   );
 }
 
+// Info bar under every answer: hint tier and why, output check, judge, time/model, [S#] sources with scores.
+function InfoBar({ info, t }) {
+  if (!info) return null;
+  const L = t.info;
+  const reason = L.reason[info.tier_reason];
+  const check = info.check_blocked > 0
+    ? `${L.blocked(info.check_blocked)}${info.regenerations ? ` → ${t.rewritten(info.regenerations)}` : ""}`
+    : L.passed;
+  const judge = info.critic ? L.verdict[info.critic] || info.critic : L.judgeOff;
+  const short = (title) => (title.length > 34 ? `${title.slice(0, 32).trimEnd()}…` : title);
+  const score = (s) => (s.score_kind === "rrf" && s.cosine != null ? s.cosine : s.score);
+  const parts = [
+    `${t.tier} ${info.tier}/3${reason ? ` (${reason})` : ""}`,
+    `${L.check}: ${check}`,
+    `${L.judge}: ${judge}`,
+    `${info.elapsed_s}s · ${info.model}${info.thinking ? ` · ${L.thinking}` : ""}`,
+  ];
+  return (
+    <div
+      className="mt-1.5 rounded-lg bg-surface-2 px-3 py-1.5 text-footnote text-label-3"
+      aria-label={L.label}
+      data-testid="info-bar"
+    >
+      <div>{parts.join("  |  ")}</div>
+      <div className="mt-0.5">
+        {L.sources}:{" "}
+        {info.sources?.length
+          ? info.sources
+              .map((s) => `S${s.n} ${short(s.title)}${s.page ? ` p.${s.page}` : ""}${score(s) != null ? ` (${Number(score(s)).toFixed(2)})` : ""}`)
+              .join(" · ")
+          : L.none}
+      </div>
+    </div>
+  );
+}
+
 export default function Message({ msg, t }) {
   if (msg.role === "user") {
     return (
@@ -76,6 +112,7 @@ export default function Message({ msg, t }) {
         <div className="rounded-2xl rounded-tl-md bg-surface px-4 py-3 text-body text-label shadow-xs">
           <Markdown>{msg.content}</Markdown>
         </div>
+        <InfoBar info={check?.info} t={t} />
         <Sources sources={msg.sources} t={t} />
       </div>
     </div>

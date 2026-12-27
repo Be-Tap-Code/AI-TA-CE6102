@@ -1,6 +1,7 @@
 """FastAPI entrypoint:  uvicorn app.main:app --reload --port 8000  (from backend/)."""
 
 from fastapi import FastAPI
+import httpx
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
@@ -23,7 +24,11 @@ def _startup() -> None:
 
 @app.get("/api/health")
 async def health():
-    status = {}
+    status = {"provider": settings.provider, "model": settings.model_label}
+    if settings.local:
+        status |= await _ollama_health()
+        status["web"] = "available" if websearch.available() else "not configured"
+        return status
     for resolver in (llm_endpoint, embed_endpoint):
         try:
             await resolver.get(force_refresh=True)
@@ -32,3 +37,23 @@ async def health():
             status[resolver.name] = f"offline: {exc}"
     status["web"] = "available" if websearch.available() else "not configured"
     return status
+
+
+async def _ollama_health() -> dict:
+    """llm/embed = "online" when Ollama answers and the two models are pulled."""
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.get(f"{settings.ollama_base_url.rstrip('/')}/api/tags")
+            resp.raise_for_status()
+        names = {m.get("name", "") for m in resp.json().get("models", [])}
+    except (httpx.HTTPError, ValueError) as exc:
+        down = f"offline: Ollama not reachable at {settings.ollama_base_url} ({exc})"
+        return {"llm": down, "embed": down}
+
+    def has(model: str) -> bool:
+        return any(n == model or n.split(":")[0] == model or n == f"{model}:latest" for n in names)
+
+    def state(model: str) -> str:
+        return "online" if has(model) else f"offline: run `ollama pull {model}`"
+
+    return {"llm": state(settings.ollama_llm_model), "embed": state(settings.ollama_embed_model)}

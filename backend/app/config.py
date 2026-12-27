@@ -22,6 +22,18 @@ def _kaggle_local() -> dict:
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="AITA_", env_file=BACKEND_DIR / ".env", extra="ignore")
 
+    # --- where the models run ---
+    # "kaggle": vLLM + embed server on Kaggle (ntfy topics, see kaggle/)
+    # "ollama": everything on this PC through Ollama (qwen3:8b + bge-m3), no Kaggle needed
+    provider: str = "kaggle"
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_llm_model: str = "qwen3:8b"
+    ollama_embed_model: str = "bge-m3"
+    ollama_num_ctx: int = 8192  # Ollama's default (2048-4096) is too short for prompt + 6 sources + history
+    ollama_keep_alive: str = "30m"
+    # the bge-reranker step needs the Kaggle embed server; Ollama has no rerank API
+    rerank_enabled: bool = True
+
     # --- served models (Kaggle, see kaggle/) ---
     llm_ntfy_topic: str = ""
     embed_ntfy_topic: str = ""
@@ -83,7 +95,23 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
+    @property
+    def local(self) -> bool:
+        return self.provider.strip().lower() == "ollama"
+
+    @property
+    def model_label(self) -> str:
+        """The model name shown in the UI and written to the log."""
+        return self.ollama_llm_model if self.local else self.llm_model_name
+
+    @property
+    def embedding_tag(self) -> str:
+        """Stored with each chunk vector: vectors from another model/runtime are not mixed."""
+        return f"ollama:{self.ollama_embed_model}" if self.local else self.embed_model_name
+
     def model_post_init(self, __context) -> None:  # noqa: D401
+        if self.local:
+            self.rerank_enabled = False
         local = _kaggle_local()
         prefix = local.get("ntfy_prefix", "")
         if prefix:

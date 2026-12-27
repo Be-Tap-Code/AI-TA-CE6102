@@ -8,6 +8,10 @@ Built-in reasoning: Qwen3 is a hybrid model; `thinking=True` turns on its
 <think> phase through the chat template (no server flag needed). The reasoning
 is split off here, kept in `last_reasoning` for logging, and never shown to the
 student. If the thinking phase runs out of tokens the call is retried without it.
+
+Local mode (AITA_PROVIDER=ollama): the same call goes to Ollama's /api/chat on
+this PC. Its "think" flag switches Qwen3's thinking on or off, and the
+reasoning comes back in message.thinking. The judge uses the same local model.
 """
 
 import asyncio
@@ -71,6 +75,50 @@ async def _post(payload: dict, endpoint: EndpointResolver) -> dict:
     raise LLMError(f"LLM unreachable: {last_exc}")
 
 
+# set by tests to a httpx.MockTransport; None = real network
+_transport: httpx.AsyncBaseTransport | None = None
+
+
+def _ollama_payload(messages: list[dict], *, num_predict: int, temperature: float, thinking: bool,
+                    sampling: dict | None = None) -> dict:
+    return {
+        "model": settings.ollama_llm_model,
+        "messages": messages,
+        "stream": False,
+        "think": thinking,
+        "keep_alive": settings.ollama_keep_alive,
+        "options": {"temperature": temperature, "num_predict": num_predict, "num_ctx": settings.ollama_num_ctx}
+        | (sampling or {}),
+    }
+
+
+async def _post_ollama(payload: dict) -> dict:
+    """-> an OpenAI-style message dict (content + reasoning_content), like _post."""
+    url = f"{settings.ollama_base_url.rstrip('/')}/api/chat"
+    try:
+        async with httpx.AsyncClient(timeout=settings.llm_timeout_seconds, transport=_transport) as client:
+            resp = await client.post(url, json=payload)
+            if resp.status_code == 400 and "think" in resp.text.lower() and payload.get("think") is not None:
+                # an older Ollama or a model without thinking support: ask again without the flag
+                payload = {k: v for k, v in payload.items() if k != "think"}
+                resp = await client.post(url, json=payload)
+    except (httpx.TransportError, httpx.TimeoutException) as exc:
+        raise LLMError(f"Ollama unreachable at {settings.ollama_base_url} (is `ollama serve` running?): {exc}") from exc
+    if resp.status_code == 404:
+        raise LLMError(f"Ollama has no model {payload['model']!r}: run `ollama pull {payload['model']}`")
+    if resp.status_code >= 400:
+        raise LLMError(f"Ollama error {resp.status_code}: {resp.text[:300]}")
+    try:
+        data = resp.json()
+        msg = data["message"]
+    except (KeyError, ValueError) as exc:
+        raise LLMError(f"Bad Ollama response: {exc}") from exc
+    content = msg.get("content") or ""
+    if data.get("done_reason") == "length" and payload.get("think") and not content.strip():
+        content = "<think>"  # ran out of tokens while thinking: chat() retries without thinking
+    return {"content": content, "reasoning_content": msg.get("thinking") or None}
+
+
 async def chat(
     messages: list[dict],
     *,
@@ -80,6 +128,18 @@ async def chat(
     endpoint: EndpointResolver = llm_endpoint,
 ) -> str:
     answer_tokens = max_tokens or settings.llm_max_tokens
+    if settings.local:
+        temp = settings.llm_temperature if temperature is None else temperature
+        sampling = {"top_p": 0.95, "top_k": 20} if thinking else None
+        message = await _post_ollama(_ollama_payload(
+            messages, num_predict=answer_tokens + (settings.thinking_budget_tokens if thinking else 0),
+            temperature=max(temp, 0.5) if thinking else temp, thinking=thinking, sampling=sampling,
+        ))
+        answer, reasoning, truncated = _split_reasoning(message)
+        if thinking and (truncated or not answer):
+            return await chat(messages, max_tokens=max_tokens, temperature=temperature, thinking=False)
+        last_reasoning.set(reasoning)
+        return answer
     payload = {
         "model": settings.llm_model_name,
         "messages": messages,
