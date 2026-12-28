@@ -7,7 +7,7 @@ This repo is the team's working copy for the Final Project. It is built on Happy
 - How to run: [README.md](README.md), section "Run on your own PC with Ollama".
 - What changed and why: [docs/final_project_changes.md](docs/final_project_changes.md).
 - Real runs on an RTX 3080: [docs/real_run/](docs/real_run/), with the results before and after the fixes.
-- Proposal draft: [docs/final/proposal.md](docs/final/proposal.md). System design: [docs/final/system_design.md](docs/final/system_design.md).
+- **Submission versions:** proposal [docs/final/proposal.md](docs/final/proposal.md), system design [docs/final/system_design.md](docs/final/system_design.md), evaluation [docs/final/evaluation.md](docs/final/evaluation.md). The RTX 3080 drafts in `docs/PROPOSAL.md` and `docs/EVALUATION.md` are kept as supporting material.
 
 ## 1. Status against the rubric
 
@@ -15,11 +15,11 @@ This repo is the team's working copy for the Final Project. It is built on Happy
 |---|---|---|
 | Advanced tiered hints (15) | ✅ Works with the real model: "still stuck" twice moves the tier from 1 to 2 on its own (`stuck_no_progress`) | Quote it in the evaluation |
 | Advanced output check (10) | ✅ Judge + rewriter run with the real model. A tier-3 full class is rewritten into a one-step example | Quote it in the evaluation |
-| Proposal, 1 page (5) | 🟡 Two drafts: [docs/PROPOSAL.md](docs/PROPOSAL.md) (with roles) and [docs/final/proposal.md](docs/final/proposal.md) | Team to merge them into one page and check names and roles |
+| Proposal, 1 page (5) | ✅ [docs/final/proposal.md](docs/final/proposal.md) (489 words, roles from `docs/PROPOSAL.md`) | Team to check names and roles |
 | Implementation (25) | ✅ Mostly done (see section 2) | Optional UI polish |
-| Evaluation, before vs after (15) | ✅ Two runs, same finding (the judge rewrote the Q1 fact answer). Ollama on the RTX 3080: [docs/EVALUATION.md](docs/EVALUATION.md) (BASIC 146 vs ADVANCED 150). Kaggle fp16, graded blind: [docs/final/evaluation.md](docs/final/evaluation.md) (automatic tier 0.45 → 0.95; judge precision 0.81, recall 0.52; benchmark 170 → 155; latency 30.3 → 57.3 s) | Team to check the grades. Judge fix for fact answers is in; re-run the ADVANCED benchmark and fill in [PENDING RE-RUN]. Merge the two write-ups |
+| Evaluation, before vs after (15) | ✅ Two runs, same finding (the judge rewrote the Q1 fact answer). Ollama on the RTX 3080: [docs/EVALUATION.md](docs/EVALUATION.md) (BASIC 146 vs ADVANCED 150). Kaggle fp16, graded blind: [docs/final/evaluation.md](docs/final/evaluation.md) (automatic tier 0.45 → 0.95; judge precision 0.81, recall 0.52; benchmark 170 → 155; latency 30.3 → 57.3 s) | Submission version: `docs/final/evaluation.md`. Judge fix for fact answers is in; re-run the ADVANCED benchmark and fill in [PENDING RE-RUN] |
 | Code runs end to end (5) | ✅ On one PC (Windows, RTX 3080) | Check it on the other members' PCs |
-| Docs: README + system notes (10) | 🟡 README (both run modes, document links), change notes, `docs/final/system_design.md` added | Fill in the **roles** |
+| Docs: README + system notes (10) | ✅ README (both run modes, document links), change notes, `docs/final/system_design.md` with roles | Team to check |
 | Presentation + demo video, ~15 min, English (15) | ❌ | Script, recording; each member presents their own part (no AI voice) |
 | Submission | ❌ | Code + docs to eeClass; video link in the Google Form |
 

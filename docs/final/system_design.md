@@ -118,7 +118,7 @@ Main fields:
 ## 7. Known limits
 
 - **The judge is the same model as the tutor** (Qwen3-8B). It can share the tutor's mistakes. In the real run it passed a wrong F1_TIoU recall formula and a tier-1 reply that named the fix (`docs/real_run/`, `final_project_changes.md` §4). In the evaluation it caught 13 of 25 real problems (precision 0.81, recall 0.52) and passed 5 tier-1 drafts that named the fix ([evaluation.md](evaluation.md)). A judge from another model family is planned.
-- **The judge misread the tier rules** in the evaluation run. It sent fact answers at tier 1 to rewrite, and it treated "tier 3: at most 10 lines" as "tier 3 must have code". Its rewrites made 7 of 16 replies worse. A fix of the judge's tier rules is being implemented; the re-run is pending ([evaluation.md](evaluation.md) section 5).
+- **The judge misread the tier rules** in the evaluation run. It sent fact answers at tier 1 to rewrite, and it treated "tier 3: at most 10 lines" as "tier 3 must have code". Its rewrites made 7 of 16 replies worse. A fix of the judge's tier rules is done (179 tests pass); the re-run is pending ([evaluation.md](evaluation.md) section 5).
 - **Q4 quantization in Ollama mode.** The default `qwen3:8b` tag in Ollama is 4-bit. Kaggle serves the full Qwen3-8B in float16. Answers can differ between the two modes.
 - **No reranker in local mode.** Ollama has no rerank API, so local retrieval uses BM25 + bge-m3 only. Its effect on retrieval quality is not measured yet.
 - **Speed.** One turn takes about 19–42 s on an RTX 3080, because the judge runs on every turn with thinking on. On Kaggle, the mean time per turn was 30.3 s without the judge and the automatic tier, and 57.3 s with them ([evaluation.md](evaluation.md)).
@@ -130,8 +130,7 @@ Main fields:
 |---|---|---|
 | Happy (Truong-Phuc Nguyen) | Base AI TA: UI, backend, RAG, planner, automatic tiers, critic/rewriter, code checks, hash-chained log, 3 languages, Kaggle serving, tests | git history up to `d65ee69` |
 | Quan (Tran Minh Quan) | Ollama local mode, info bar, blocked-draft log, fixes from the real run, English default | git history after `d65ee69`, PROGRESS.md |
-| 又萱 | Idea for the info bar and the blocked-draft log | PROGRESS.md |
-| 艾真 | Idea for planning hints each turn | PROGRESS.md |
-| Evaluation (`eval/final/`) | [TODO: team fills in] | |
-| System notes review | [TODO: team fills in] | |
-| Presentation parts | [TODO: team fills in] | |
+| 鄭又瑄 | README + system notes, UI polish, video editing. Idea for the info bar and the blocked-draft log | proposal.md |
+| 吳艾真 | Testing on other PCs and languages, team lead, eeClass submission. Idea for planning hints each turn | proposal.md |
+| Happy | Kaggle evaluation (`eval/final/`), judge tier-rule fix | evaluation.md |
+| Everyone | Presents their own part in the English demo video | proposal.md |

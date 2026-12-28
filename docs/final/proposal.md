@@ -1,6 +1,6 @@
 # Final Project Proposal: Extended AI TA (CE6102)
 
-*Draft, 2026-12-28. The team fills in each [TODO].*
+**Team:** Happy (Truong Phuc) · Tran Minh Quan · 吳艾真 · 鄭又瑄 · 2026-12-28
 
 ## 1. Base and why
 
@@ -19,10 +19,9 @@ Why this base:
 | First question took 116 s (`docs/real_run/smoke_before_fixes.md`) | Models load at start-up: 25.8 s |
 | Tier 3: full `Dataset` class written 3 times, then all code stripped; no example left (same file) | The rewriter gets the exact code rule: a one-step example with TODOs (`smoke_after_fixes.md`) |
 | "I will not write the whole script" repeated at every tier (same file) | The decline is said once |
-| The judge (same model) passed a wrong F1_TIoU recall formula: `IoU × (1 − o)`, not `IoU × coverage` (same file). Measured: it catches about half of the real problems, precision 0.81, recall 0.52 (`docs/final/evaluation.md`) | Planned: a judge from another model family (DeepSeek-R1-Distill-Llama-8B) |
-| Tier 1 sometimes names the fix ("GroupKFold"); the judge passes it (`docs/final_project_changes.md` §4). Measured: the judge passed 5 such tier-1 drafts (`docs/final/evaluation.md`) | The judge gets precise T1/T2/T3 rules (being implemented; re-run pending) |
-| The judge blocks facts at tier 1 and thinks tier 3 requires code. Its rewrites made 7 of 16 replies worse. Q1 fell from 17 to 7 (`docs/final/evaluation.md`) | Fact turns are exempt from the tier rules. The rewriter keeps the facts and adds no new citations (being implemented; re-run pending) |
-| Fact answers give the full formula at tier 1: long (same section) | Kept by design: facts are not solutions |
+| The judge (same model) passed a wrong F1_TIoU recall formula (same file). Measured: precision 0.81, recall 0.52 (`docs/final/evaluation.md`) | Planned: a judge from another model family |
+| Tier 1 sometimes names the fix ("GroupKFold"); the judge passes it (`docs/final_project_changes.md` §4). Measured: the judge passed 5 such tier-1 drafts (`docs/final/evaluation.md`) | The judge gets precise T1/T2/T3 rules (done; re-run pending) |
+| The judge blocks facts at tier 1 and thinks tier 3 requires code. Its rewrites made 7 of 16 replies worse. Q1 fell from 17 to 7 (`docs/final/evaluation.md`) | Fact turns are exempt from the tier rules. The rewriter keeps the facts and adds no new citations (done, 179 tests; re-run pending) |
 | Tier 1 gives little real help: 3.6/5 (`GRADES.md`) | The tier goes up on its own when the student stays stuck |
 
 ## 3. Extras
@@ -35,12 +34,10 @@ Why this base:
 
 ## 4. Roles
 
-| Member | Done so far (from git history and PROGRESS.md) | Final Project role |
-|---|---|---|
-| Happy (Truong-Phuc Nguyen) | Base AI TA: UI, backend, RAG, planner, auto tiers, critic/rewriter, checks, log, tests, Stage 1 benchmark | [TODO: team fills in] |
-| Quan (Tran Minh Quan) | Ollama mode, info bar, blocked-draft log, real-run fixes, English default, PROGRESS.md | [TODO: team fills in] |
-| 又萱 | Idea: info bar and blocked-draft log (from her AI TA) | [TODO: team fills in] |
-| 艾真 | Idea: plan the hints each turn | [TODO: team fills in] |
-
-- Evaluation runs: [TODO: team fills in]
-- Presentation parts (each member presents their own part): [TODO: team fills in]
+| Member | Role |
+|---|---|
+| Happy (Truong Phuc) | Base AI TA: architecture, planner, judge/rewriter, React UI. Kaggle evaluation, judge fix, this proposal |
+| Tran Minh Quan | Ollama local mode, info bar, blocked-draft log, real-GPU testing and fixes, RTX 3080 evaluation |
+| 鄭又瑄 | README + system notes, UI polish, video editing. Idea: info bar and blocked-draft log |
+| 吳艾真 | Testing on other PCs and languages, team lead, eeClass submission. Idea: plan the hints each turn |
+| Everyone | Presents their own part in the English demo video |

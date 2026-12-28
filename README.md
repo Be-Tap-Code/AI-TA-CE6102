@@ -24,7 +24,7 @@ UI and answers: **English** (default) · Tiếng Việt · 繁體中文.
 - [System design](docs/final/system_design.md): the pipeline of one turn, BASIC vs ADVANCED, run modes, config flags, log format, limits, roles.
 - [Final Project changes](docs/final_project_changes.md): what changed on top of the base AI TA, and why.
 - [Progress](PROGRESS.md): status against the rubric, and what to test.
-- [Evaluation](docs/final/evaluation.md): before/after evaluation, old TA vs new TA, with the results. The harness is in [eval/final/](eval/final/).
+- [Evaluation](docs/final/evaluation.md): before/after evaluation, old TA vs new TA, with the results. The harness is in [eval/final/](eval/final/). A second, non-blind run on an RTX 3080 is in [docs/EVALUATION.md](docs/EVALUATION.md).
 - Run modes: [Kaggle (default)](#run-with-kaggle-default) and [Ollama on your own PC](#run-on-your-own-pc-with-ollama-no-kaggle).
 
 ## Run with Kaggle (default)

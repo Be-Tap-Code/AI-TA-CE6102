@@ -265,7 +265,7 @@ In short: the planner and the automatic tier work. The judge in its current form
 
 ## 5. Fix after the evaluation
 
-A fix of the judge's tier rules is being implemented now (in `backend/`). It has three parts:
+We fixed the judge's tier rules after this run (`backend/app/tutor/critic.py`, `pipeline.py`; 179 tests pass). The fix has three parts:
 
 | Problem (Section 4) | Fix |
 |---|---|
@@ -282,6 +282,8 @@ To confirm the fix, the AFTER benchmark should be re-run with the same 10 questi
 | Judge precision / recall | n/a | 0.81 / 0.52 | [PENDING RE-RUN] |
 
 We do not report any result for the fix until the re-run is done and graded.
+
+**A second run agrees.** Quan ran a similar BASIC vs ADVANCED test on an RTX 3080 with Ollama (`docs/EVALUATION.md`, not blind). It found the same main problem: the judge rewrote the correct Q1 fact answer into a vague hint. It also saw the automatic tier move up when the student stayed stuck.
 
 ## 6. Limitations
 
