@@ -1,12 +1,13 @@
 # Final Project progress: Extended AI TA (CE6102)
 
-*Last updated: 2026-12-28 by Tran Minh Quan (Be-Tap-Code)*
+*Last updated: 2026-12-28 by Tran Minh Quan (Be-Tap-Code) and Happy (Truong Phuc)*
 
 This repo is the team's working copy for the Final Project. It is built on Happy's AI TA ([ntphuc149/CE6102_AITA](https://github.com/ntphuc149/CE6102_AITA)), and its full history is kept. Happy's base already had the planner, the automatic tiers and the critic/rewriter; see `docs/advanced_design.md`. The new work is in the commits after `d65ee69`.
 
 - How to run: [README.md](README.md), section "Run on your own PC with Ollama".
 - What changed and why: [docs/final_project_changes.md](docs/final_project_changes.md).
 - Real runs on an RTX 3080: [docs/real_run/](docs/real_run/), with the results before and after the fixes.
+- Proposal draft: [docs/final/proposal.md](docs/final/proposal.md). System design: [docs/final/system_design.md](docs/final/system_design.md).
 
 ## 1. Status against the rubric
 
@@ -14,11 +15,11 @@ This repo is the team's working copy for the Final Project. It is built on Happy
 |---|---|---|
 | Advanced tiered hints (15) | ✅ Works with the real model: "still stuck" twice moves the tier from 1 to 2 on its own (`stuck_no_progress`) | Quote it in the evaluation |
 | Advanced output check (10) | ✅ Judge + rewriter run with the real model. A tier-3 full class is rewritten into a one-step example | Quote it in the evaluation |
-| Proposal, 1 page (5) | 🟡 Draft: [docs/PROPOSAL.md](docs/PROPOSAL.md) | Team to check names and roles |
+| Proposal, 1 page (5) | 🟡 Two drafts: [docs/PROPOSAL.md](docs/PROPOSAL.md) (with roles) and [docs/final/proposal.md](docs/final/proposal.md) | Team to merge them into one page and check names and roles |
 | Implementation (25) | ✅ Mostly done (see section 2) | Optional UI polish |
-| Evaluation, before vs after (15) | 🟡 Done on the RTX 3080: [docs/EVALUATION.md](docs/EVALUATION.md) (BASIC 146 vs ADVANCED 150; automatic tiers work; regressions listed honestly) | Team to check the grades in `eval/reports/old_vs_new/20261228-182829/GRADES.md` |
+| Evaluation, before vs after (15) | 🟡 Done on the RTX 3080: [docs/EVALUATION.md](docs/EVALUATION.md) (BASIC 146 vs ADVANCED 150; automatic tiers work; regressions listed honestly). Kaggle (fp16) harness in `eval/final/` | Team to check the grades in `eval/reports/old_vs_new/20261228-182829/GRADES.md`. Kaggle runs pending |
 | Code runs end to end (5) | ✅ On one PC (Windows, RTX 3080) | Check it on the other members' PCs |
-| Docs: README + system notes (10) | 🟡 Local setup and change notes are done | Overall design and **roles** |
+| Docs: README + system notes (10) | 🟡 README (both run modes, document links), change notes, `docs/final/system_design.md` added | Fill in the **roles** |
 | Presentation + demo video, ~15 min, English (15) | ❌ | Script, recording; each member presents their own part (no AI voice) |
 | Submission | ❌ | Code + docs to eeClass; video link in the Google Form |
 

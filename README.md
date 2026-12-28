@@ -19,6 +19,35 @@ UI and answers: **English** (default) · Tiếng Việt · 繁體中文.
 - Retrieval: SQLite FTS5 (BM25) + bge-m3 embeddings + bge-reranker-v2-m3
 - Backend: FastAPI · Frontend: React + Vite + Tailwind
 
+## Documents
+- [Proposal (1 page)](docs/final/proposal.md): base and why, Stage 2 weaknesses and fixes, extras, roles.
+- [System design](docs/final/system_design.md): the pipeline of one turn, BASIC vs ADVANCED, run modes, config flags, log format, limits, roles.
+- [Final Project changes](docs/final_project_changes.md): what changed on top of the base AI TA, and why.
+- [Progress](PROGRESS.md): status against the rubric, and what to test.
+- [Evaluation](eval/final/): before/after evaluation, old TA vs new TA (runs pending).
+- Run modes: [Kaggle (default)](#run-with-kaggle-default) and [Ollama on your own PC](#run-on-your-own-pc-with-ollama-no-kaggle).
+
+## Run with Kaggle (default)
+
+This is the original setup. It needs the Kaggle API keys in `.kaggle/` (see `kaggle/accounts.json`) and GPU quota on 3 accounts: a1 runs the tutor, a2 the embeddings and the reranker, a3 the judge.
+
+1. Start the model servers and wait for their URLs (see `scripts/kaggle_ctl.py` for all commands):
+   ```powershell
+   python scripts/kaggle_ctl.py up llm                  # tutor, account a1
+   python scripts/kaggle_ctl.py up embed                # bge-m3 + reranker, account a2
+   python scripts/kaggle_ctl.py up llm --account a3     # judge
+   python scripts/kaggle_ctl.py url llm
+   ```
+   `up` builds the notebook code in `kaggle/.build/<service>-<account>/` and pushes it. If the Kaggle GPU queue is slow, open an interactive notebook (GPU T4×2, Internet on), paste that `server.py` and Run All.
+2. Backend, from `backend/` (no `.env` needed, `AITA_PROVIDER` is `kaggle` by default):
+   ```powershell
+   pip install -r requirements.txt
+   python scripts/ingest_kb.py
+   python -m uvicorn app.main:app --port 8000
+   ```
+3. Frontend: same as step 3 below.
+4. Stop the servers after use, to save GPU quota: `python scripts/kaggle_ctl.py stop llm`.
+
 ## Run on your own PC with Ollama (no Kaggle)
 
 Tested setup: Windows, one NVIDIA GPU with 10 GB or more (e.g. RTX 3080), Ollama 0.9 or newer.
