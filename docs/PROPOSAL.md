@@ -1,6 +1,6 @@
 # Final Project Proposal: Extended AI TA for AI CUP 2026
 
-**Team:** Tran Minh Quan · Nguyen Truong Phuc · 吳艾真 · 鄭又瑄  
+**Team:** 阮長福 Nguyen Truong Phuc (115522605) · 陳明君 Tran Minh Quan (115522607) · 鄭又瑄 (115527003) · 吳艾真 (115527004, team lead)  
 **Repository:** https://github.com/Be-Tap-Code/AI-TA-CE6102
 
 ## 1. Base AI TA and why
@@ -33,10 +33,9 @@ In the Stage 2 comparison it scored **171/200**, against 141 for GPT-6 and 135 f
 - Grade with the Stage 2 rubric (`eval/benchmark/RUBRIC.md`), and quote the dialogues.
 
 ## 5. Roles
-| Member | Role |
-|---|---|
-| Nguyen Truong Phuc | Base AI TA: architecture, planner, judge/rewriter, React UI; reviews the extension |
-| Tran Minh Quan | Local Ollama mode, info bar, blocked-draft log, real-GPU testing and fixes, evaluation, proposal |
-| 鄭又瑄 | README + system notes (design, roles), UI polish, video editing |
-| 吳艾真 | Team lead and eeClass submission, fact and language demos |
-| Everyone | Presenting their own part in the English demo video |
+| Member | Area | Contributions |
+|---|---|---|
+| 阮長福 (Nguyen Truong Phuc) | Core architecture & advanced tutoring | Base AI TA (FastAPI backend, React UI, RAG with `[S#]` citations, 3 languages); planner with automatic tiers; judge + rewriter; design document; Kaggle blind evaluation and the judge fix; presents the system design |
+| 陳明君 (Tran Minh Quan) | Local deployment & evaluation | Local mode with Ollama; info bar and blocked-draft log; real-GPU testing and fixes; old-vs-new evaluation; proposal; presents the evaluation |
+| 鄭又瑄 | Transparency design & documentation | Original design of the info bar and the blocked-draft log; README and system notes; UI polish; video editing; presents the transparency features |
+| 吳艾真 | Hint coherence, testing & delivery | Original idea of coherent hint planning; cross-PC and language testing with a test report; video script coordination; team lead and submission; presents the live demo |

@@ -49,15 +49,15 @@ In real turns, one answer takes about 19–42 s and uses about 10 of 20 GB of VR
 
 Known weakness, kept for the evaluation: at tier 1 the TA sometimes already names the concrete fix (e.g. "use GroupKFold"), and the judge, which is the same model, still passes it.
 
-## 3. Proposed roles (to confirm in the group chat)
+## 3. Roles (balanced: one area per member)
+| Member | Area | Contributions (done + to do) |
+|---|---|---|
+| 阮長福 Nguyen Truong Phuc (115522605) | Core architecture & advanced tutoring | Base AI TA (backend, React UI, RAG, 3 languages), planner + automatic tiers, judge + rewriter, design doc; Kaggle blind evaluation and the judge fix; presents the system design |
+| 陳明君 Tran Minh Quan (115522607) | Local deployment & evaluation | Local Ollama mode, info bar, blocked-draft log, real-GPU testing and fixes, evaluation, proposal; presents the evaluation |
+| 鄭又瑄 (115527003) | Transparency design & documentation | Design of the info bar and blocked log (from her Stage 1 TA); README + system notes; UI polish; video editing; presents the transparency features |
+| 吳艾真 (115527004) | Hint coherence, testing & delivery | Idea of coherent hint planning (from her Stage 1 TA); testing on other PCs and languages + test report; video script coordination; team lead, eeClass submission; presents the live demo |
 
-| Who | Task |
-|---|---|
-| Nguyen Truong Phuc | Review this repo. Check that the Kaggle mode still works. Optional UI polish. Write the design part of the system notes |
-| 又萱 | Test on your own PC: the info bar, the blocked-reply log and zh-TW answers. Present these two features in the video |
-| 艾真 | Write the 1-page proposal. Collect everyone's Stage 2 questions for the evaluation |
-| Quan | Evaluation script (old vs new TA) and running it on the GPU. README and roles section |
-| Everyone | Video script. Each member records their own part in English |
+Each member presents their own area in the video (about 3–4 minutes each).
 
 ## 4. Please test
 
