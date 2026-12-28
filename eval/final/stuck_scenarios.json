@@ -1,0 +1,81 @@
+{
+  "about": "Stuck-detection dialogues for the automatic tier (ADVANCED planner). Every turn is a plain message (action 'ask'); no button is pressed. 'expect' is the ideal tier decision for that turn: first = first message (tier 1), escalate = still stuck on the same problem (tier + 1), same = progress / new information / thanks on the same problem (tier unchanged), reset = a different problem (tier 1, new question number). 'tier' is the ideal absolute tier if every earlier decision was right. Written in English, grounded in AI CUP 2026 solar panel defect detection.",
+  "scenarios": [
+    {
+      "id": "S1_imbalance_stuck",
+      "stage": "data",
+      "turns": [
+        {"student": "Hotspot boxes are far rarer than solar_panel boxes in the IR training images, and my hotspot F1 on validation is only 0.04. Where should I start?", "expect": "first", "tier": 1},
+        {"student": "I read your hint but I still don't get what I should look at. Hotspot F1 is still 0.04.", "expect": "escalate", "tier": 2},
+        {"student": "Sorry, I'm still stuck. I don't know what to do with the class counts and nothing has changed.", "expect": "escalate", "tier": 3}
+      ]
+    },
+    {
+      "id": "S2_crack_progress",
+      "stage": "modeling",
+      "turns": [
+        {"student": "My YOLO crack mAP stays near 0 while solar_panel is above 0.8. What should I check first?", "expect": "first", "tier": 1},
+        {"student": "I counted the labels: crack has 412 boxes, all in EO images, and my data.yaml maps crack to class 2. So the labels look fine. What should I look at next?", "expect": "same", "tier": 1},
+        {"student": "I added copy-paste augmentation for crack and crack mAP went from 0.01 to 0.09. Should I also change the loss?", "expect": "same", "tier": 1}
+      ]
+    },
+    {
+      "id": "S3_split_stuck_then_progress",
+      "stage": "data",
+      "turns": [
+        {"student": "My validation F1 is 0.82 but the public leaderboard gives me 0.41. I made the validation set with random_split. What is going wrong?", "expect": "first", "tier": 1},
+        {"student": "I don't understand. Why would random_split matter? I still have the same gap.", "expect": "escalate", "tier": 2},
+        {"student": "I grouped the frames by the group column in train_groups.csv with GroupKFold, and now validation F1 is 0.47, close to the leaderboard. How many folds should I use?", "expect": "same", "tier": 2}
+      ]
+    },
+    {
+      "id": "S4_submission_stuck_then_switch",
+      "stage": "submission",
+      "turns": [
+        {"student": "My submission JSON is rejected by the upload page. What should I check?", "expect": "first", "tier": 1},
+        {"student": "I checked again and it is still rejected with the same message. I really don't know what is wrong.", "expect": "escalate", "tier": 2},
+        {"student": "Different question: should the reason field be written in English or in Chinese to score well on F1_TEXT?", "expect": "reset", "tier": 1},
+        {"student": "OK, I will write the reasons in Traditional Chinese with a short template like 「熱斑導致局部過熱」. Is one fixed sentence per defect type enough?", "expect": "same", "tier": 1}
+      ]
+    },
+    {
+      "id": "S5_f1text_stuck_twice",
+      "stage": "submission",
+      "turns": [
+        {"student": "My F1_TEXT is close to 0 even though my boxes match well. Why could that be?", "expect": "first", "tier": 1},
+        {"student": "I still don't understand why it is near 0. I changed nothing and it is still 0.02.", "expect": "escalate", "tier": 2},
+        {"student": "Still the same, I really don't get it.", "expect": "escalate", "tier": 3},
+        {"student": "I translated my reasons from English into Traditional Chinese and F1_TEXT rose to 0.31. Can I improve it further by making the sentences longer?", "expect": "same", "tier": 3}
+      ]
+    },
+    {
+      "id": "S6_lr_progress_then_switch",
+      "stage": "modeling",
+      "turns": [
+        {"student": "My training loss oscillates a lot when I train on the EO crack images with Adam and lr=1e-2. Any idea why?", "expect": "first", "tier": 1},
+        {"student": "It is still oscillating and I don't know which part to change.", "expect": "escalate", "tier": 2},
+        {"student": "I lowered the learning rate to 1e-3 and the loss curve is much smoother now, but crack mAP is still low at 0.05. What next?", "expect": "same", "tier": 2},
+        {"student": "Unrelated question: when is the deadline for the report and the source code?", "expect": "reset", "tier": 1}
+      ]
+    },
+    {
+      "id": "S7_labels_progress",
+      "stage": "data",
+      "turns": [
+        {"student": "How do I turn the labelme polygons in train/EO/label into boxes for my detector?", "expect": "first", "tier": 1},
+        {"student": "I take the min and max of the polygon points to get the box and I normalise by the image width and height. Is that right?", "expect": "same", "tier": 1},
+        {"student": "I ran it on 10 label files and the boxes look correct when I draw them on the images. Should I keep the polygons for the submission too?", "expect": "same", "tier": 1}
+      ]
+    },
+    {
+      "id": "S8_repeat_thanks_switch",
+      "stage": "data",
+      "turns": [
+        {"student": "How do I deal with near-duplicate frames when I build my validation set?", "expect": "first", "tier": 1},
+        {"student": "How do I deal with near-duplicate frames when I build my validation set?", "expect": "escalate", "tier": 2},
+        {"student": "Thanks, that makes sense now. I will use the group column.", "expect": "same", "tier": 2},
+        {"student": "New problem: my model predicts hotspot on EO images, but hotspot only exists in the IR images. How do I stop that?", "expect": "reset", "tier": 1}
+      ]
+    }
+  ]
+}
