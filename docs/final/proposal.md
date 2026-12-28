@@ -39,5 +39,5 @@ Why this base:
 | Nguyen Truong Phuc | Base AI TA: architecture, planner, judge/rewriter, React UI. Kaggle evaluation, judge fix, this proposal |
 | Tran Minh Quan | Ollama local mode, info bar, blocked-draft log, real-GPU testing and fixes, RTX 3080 evaluation |
 | 鄭又瑄 | README + system notes, UI polish, video editing. Idea: info bar and blocked-draft log |
-| 吳艾真 | Testing on other PCs and languages, team lead, eeClass submission. Idea: plan the hints each turn |
+| 吳艾真 | Team lead, eeClass submission, fact and language demos. Idea: plan the hints each turn |
 | Everyone | Presents their own part in the English demo video |

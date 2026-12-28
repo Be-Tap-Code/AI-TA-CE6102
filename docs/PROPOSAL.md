@@ -38,5 +38,5 @@ In the Stage 2 comparison it scored **171/200**, against 141 for GPT-6 and 135 f
 | Nguyen Truong Phuc | Base AI TA: architecture, planner, judge/rewriter, React UI; reviews the extension |
 | Tran Minh Quan | Local Ollama mode, info bar, blocked-draft log, real-GPU testing and fixes, evaluation, proposal |
 | 鄭又瑄 | README + system notes (design, roles), UI polish, video editing |
-| 吳艾真 | Testing on other PCs and languages, team lead and eeClass submission |
+| 吳艾真 | Team lead and eeClass submission, fact and language demos |
 | Everyone | Presenting their own part in the English demo video |

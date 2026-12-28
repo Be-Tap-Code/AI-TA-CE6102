@@ -1,6 +1,6 @@
 # 吳艾真 (Ai-Zhen): your lines
 
-**Role:** Team lead. Testing on other PCs and in other languages. eeClass submission. Idea: plan the hints each turn.
+**Role:** Team lead. eeClass submission. Fact and language demos. Idea: plan the hints each turn.
 
 **Your total speaking time:** 3:35 in 7 scenes (whole talk: 14:30).
 
@@ -48,7 +48,7 @@ Hello everyone. Our project is an AI teaching assistant for AI CUP 2026. It help
 - **On screen:** Slide 02 Team and roles (`02_team.png`)
 - **Delivery:** Point to each name card as you say it. Ollama: *oh-LAH-mah*.
 
-We are a team of four. I am Ai-Zhen, the team lead. I tested the system on other computers and in other languages. Nguyen Truong Phuc built the base AI TA: the planner, the judge and the web UI. He also ran the Kaggle evaluation. Quan made the local mode with Ollama, the info bar and the blocked-draft log. He tested it on a real GPU. You-Xuan wrote the README and the system notes. She polished the UI and edited this video. Each of us presents our own part.
+We are a team of four. I am Ai-Zhen, the team lead. I will also show the fact and language demos. Nguyen Truong Phuc built the base AI TA: the planner, the judge and the web UI. He also ran the Kaggle evaluation. Quan made the local mode with Ollama, the info bar and the blocked-draft log. He tested it on a real GPU. You-Xuan wrote the README and the system notes. She polished the UI and edited this video. Each of us presents our own part.
 
 ### S03 · 35 s
 
@@ -66,11 +66,11 @@ In Stage 1, each of us built an AI TA. We had to pick one as our base. We picked
 
 ### S19 · 40 s
 
-- **On screen:** Slide 17 Testing on other PCs and languages (`17_testing.png`)
+- **On screen:** Slide 17 Where it runs, and in which languages (`17_testing.png`)
 - **Comes after:** Nguyen Truong Phuc (S18)
 - **Delivery:** Replace the two [brackets] with your real setup and result. Stress **two things**.
 
-Thank you, Phuc. My part was testing on other computers and in other languages. I installed the system on [PC: GPU and OS]. [RESULT: it ran end to end, or the problem you found]. I asked questions in English, Vietnamese and Traditional Chinese. I checked two things. Does the answer stay in my language? And is there any Simplified Chinese in the Chinese answers? My idea was to plan the hints each turn. Nguyen Truong Phuc's planner already does this, with a turn plan.
+Thank you, Phuc. The system runs in two ways, and both ran end to end. Quan ran it on one PC with an RTX 3080 and Ollama. Phuc ran it on Kaggle, with 86 evaluation turns and no errors. It also works in three languages: English, Vietnamese and Traditional Chinese. My idea was to plan the hints each turn. Phuc's planner already does this, with a turn plan.
 
 ### S20 · 20 s
 
@@ -84,4 +84,4 @@ This is a fact question: which labels are allowed in the submission file? Facts 
 - **On screen:** Demo clip **C5** (Vietnamese, then Traditional Chinese)
 - **Delivery:** Replace the last bracket, or delete it. Then hand over to You-Xuan.
 
-Now in Vietnamese. I ask which language the reason field should use. The TA answers in Vietnamese. Then I switch the interface to Traditional Chinese and ask how the final score is computed. The answer is in Traditional Chinese, with no Simplified characters. [RESULT: one sentence from your own tests].
+Now in Vietnamese. I ask which language the reason field should use. The TA answers in Vietnamese. Then I switch the interface to Traditional Chinese and ask how the final score is computed. The answer is in Traditional Chinese, with no Simplified characters. So the TA follows the language the student chooses.

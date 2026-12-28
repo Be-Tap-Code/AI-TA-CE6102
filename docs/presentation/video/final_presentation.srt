@@ -20,46 +20,45 @@ teaching assistant for AI CUP 2026.
 [Ai-Zhen] It does not give them the answer.
 
 6
-00:00:16,300 --> 00:00:18,810
+00:00:16,300 --> 00:00:18,877
 [Ai-Zhen] We are a team of four.
 
 7
-00:00:18,890 --> 00:00:21,754
+00:00:18,957 --> 00:00:21,897
 [Ai-Zhen] I am Ai-Zhen, the team lead.
 
 8
-00:00:21,834 --> 00:00:26,698
-[Ai-Zhen] I tested the system on other
-computers and in other languages.
+00:00:21,977 --> 00:00:25,944
+[Ai-Zhen] I will also show the fact and language demos.
 
 9
-00:00:26,778 --> 00:00:31,778
+00:00:26,024 --> 00:00:31,024
 [Ai-Zhen] Nguyen Truong Phuc built the base
 AI TA: the planner, the judge and the web UI.
 
 10
-00:00:32,724 --> 00:00:35,941
+00:00:32,124 --> 00:00:35,426
 [Ai-Zhen] He also ran the Kaggle evaluation.
 
 11
-00:00:36,021 --> 00:00:41,021
+00:00:35,506 --> 00:00:40,506
 [Ai-Zhen] Quan made the local mode with
 Ollama, the info bar and the blocked-draft log.
 
 12
-00:00:41,848 --> 00:00:44,653
+00:00:41,486 --> 00:00:44,365
 [Ai-Zhen] He tested it on a real GPU.
 
 13
-00:00:44,733 --> 00:00:48,715
+00:00:44,445 --> 00:00:48,533
 [Ai-Zhen] You-Xuan wrote the README and the system notes.
 
 14
-00:00:48,795 --> 00:00:52,482
+00:00:48,613 --> 00:00:52,398
 [Ai-Zhen] She polished the UI and edited this video.
 
 15
-00:00:52,562 --> 00:00:55,920
+00:00:52,478 --> 00:00:55,920
 [Ai-Zhen] Each of us presents our own part.
 
 16
@@ -603,281 +602,267 @@ misses about half of the real problems.
 another model family is our next step.
 
 140
-00:09:57,290 --> 00:09:59,414
+00:09:57,290 --> 00:10:00,188
 [Ai-Zhen] Thank you, Phuc.
 
 141
-00:09:59,494 --> 00:10:04,286
-[Ai-Zhen] My part was testing on other
-computers and in other languages.
+00:10:00,268 --> 00:10:05,268
+[Ai-Zhen] The system runs in two ways, and both ran end to end.
 
 142
-00:10:04,366 --> 00:10:08,057
-[Ai-Zhen] I installed the system on [PC: GPU and OS].
+00:10:06,146 --> 00:10:11,146
+[Ai-Zhen] Quan ran it on one PC with an RTX 3080 and Ollama.
 
 143
-00:10:08,137 --> 00:10:12,465
-[Ai-Zhen] [RESULT: it ran end to end, or the problem you found].
+00:10:11,789 --> 00:10:16,789
+[Ai-Zhen] Phuc ran it on Kaggle, with
+86 evaluation turns and no errors.
 
 144
-00:10:12,545 --> 00:10:17,511
-[Ai-Zhen] I asked questions in English,
-Vietnamese and Traditional Chinese.
+00:10:18,372 --> 00:10:23,372
+[Ai-Zhen] It also works in three languages:
+English, Vietnamese and Traditional Chinese.
 
 145
-00:10:17,591 --> 00:10:20,005
-[Ai-Zhen] I checked two things.
-
-146
-00:10:20,085 --> 00:10:23,369
-[Ai-Zhen] Does the answer stay in my language?
-
-147
-00:10:23,449 --> 00:10:28,068
-[Ai-Zhen] And is there any Simplified
-Chinese in the Chinese answers?
-
-148
-00:10:28,148 --> 00:10:31,664
+00:10:26,210 --> 00:10:30,989
 [Ai-Zhen] My idea was to plan the hints each turn.
 
-149
-00:10:31,744 --> 00:10:36,744
-[Ai-Zhen] Nguyen Truong Phuc's planner
-already does this, with a turn plan.
+146
+00:10:31,069 --> 00:10:36,069
+[Ai-Zhen] Phuc's planner already does this, with a turn plan.
 
-150
+147
 00:10:38,390 --> 00:10:43,390
 [Ai-Zhen] This is a fact question: which
 labels are allowed in the submission file?
 
-151
+148
 00:10:45,516 --> 00:10:49,527
 [Ai-Zhen] Facts are not solutions.
 
-152
+149
 00:10:49,607 --> 00:10:54,607
 [Ai-Zhen] So the TA answers in full at
 tier 1, and it cites the official source.
 
-153
+150
 00:10:59,290 --> 00:11:01,972
 [Ai-Zhen] Now in Vietnamese.
 
-154
+151
 00:11:02,052 --> 00:11:06,874
 [Ai-Zhen] I ask which language the reason field should use.
 
-155
+152
 00:11:06,954 --> 00:11:11,954
 [Ai-Zhen] The TA answers in Vietnamese.
 
-156
+153
 00:11:14,320 --> 00:11:19,320
 [Ai-Zhen] Then I switch the interface to Traditional
 Chinese and ask how the final score is computed.
 
-157
-00:11:22,620 --> 00:11:26,123
+154
+00:11:22,620 --> 00:11:25,947
 [Ai-Zhen] The answer is in Traditional
 Chinese, with no Simplified characters.
 
-158
-00:11:26,203 --> 00:11:28,910
-[Ai-Zhen] [RESULT: one sentence from your own tests].
+155
+00:11:26,027 --> 00:11:28,910
+[Ai-Zhen] So the TA follows the language the student chooses.
 
-159
+156
 00:11:30,290 --> 00:11:31,487
 [You-Xuan] Hi, I am You-Xuan.
 
-160
+157
 00:11:31,567 --> 00:11:33,262
 [You-Xuan] The blocked-draft log was my idea.
 
-161
+158
 00:11:33,342 --> 00:11:35,910
 [You-Xuan] Every draft the student
 did not see is saved, with the reason.
 
-162
+159
 00:11:35,990 --> 00:11:40,990
 [You-Xuan] Here, the show blocked script
 prints them next to the final reply.
 
-163
+160
 00:11:41,290 --> 00:11:46,290
 [You-Xuan] And the Verify log button checks the hash chain.
 
-164
+161
 00:11:49,848 --> 00:11:54,848
 [You-Xuan] The log is intact.
 
-165
+162
 00:11:56,290 --> 00:12:00,865
 [You-Xuan] My main part was the documents and the UI.
 
-166
+163
 00:12:00,945 --> 00:12:05,945
 [You-Xuan] The README explains two ways to run
 the TA: on Kaggle, or with Ollama on your own PC.
 
-167
+164
 00:12:08,680 --> 00:12:13,680
 [You-Xuan] The system notes explain one turn step by step,
 BASIC versus ADVANCED, the config flags and the log format.
 
-168
+165
 00:12:17,990 --> 00:12:22,990
 [You-Xuan] They also list the known limits and who did what.
 
-169
+166
 00:12:23,146 --> 00:12:28,146
 [You-Xuan] There is also a one-page
 proposal, and an evaluation page.
 
-170
+167
 00:12:28,947 --> 00:12:33,947
 [You-Xuan] Every number in it points
 to a run file, so anyone can check it.
 
-171
+168
 00:12:35,178 --> 00:12:40,178
 [You-Xuan] For the UI, I [UI POLISH:
 name one or two changes you made].
 
-172
+169
 00:12:41,122 --> 00:12:46,122
 [You-Xuan] The info bar is in three
 languages, and it stays after a reload.
 
-173
+170
 00:12:47,352 --> 00:12:50,910
 [You-Xuan] I also edited this video.
 
-174
+171
 00:12:52,290 --> 00:12:54,611
 [You-Xuan] Now the weaknesses.
 
-175
+172
 00:12:54,691 --> 00:12:59,241
 [You-Xuan] First, the judge is the
 same model as the tutor, Qwen3-8B.
 
-176
+173
 00:12:59,321 --> 00:13:02,670
 [You-Xuan] So it shares the tutor's blind spots.
 
-177
+174
 00:13:02,750 --> 00:13:07,750
 [You-Xuan] For example, it passed five
 tier-1 drafts that already named the fix.
 
-178
+175
 00:13:08,009 --> 00:13:12,387
 [You-Xuan] Second, it is slow,
 about two times slower than before.
 
-179
+176
 00:13:12,467 --> 00:13:15,131
 [You-Xuan] Third, our test is small.
 
-180
+177
 00:13:15,211 --> 00:13:20,211
 [You-Xuan] One run per config, ten
 benchmark questions, and one grader model.
 
-181
+178
 00:13:20,298 --> 00:13:23,705
 [You-Xuan] One question changed the whole result.
 
-182
+179
 00:13:23,785 --> 00:13:27,020
 [You-Xuan] Fourth, the planner can still miss.
 
-183
+180
 00:13:27,100 --> 00:13:32,100
 [You-Xuan] In one dialogue the student said new
 problem, but the tier went up instead of back to 1.
 
-184
+181
 00:13:33,445 --> 00:13:37,937
 [You-Xuan] Fifth, the local mode
 uses a 4-bit model and no reranker.
 
-185
+182
 00:13:38,017 --> 00:13:41,910
 [You-Xuan] We did not test that mode in the blind run.
 
-186
+183
 00:13:43,290 --> 00:13:45,778
 [You-Xuan] What did we learn?
 
-187
+184
 00:13:45,858 --> 00:13:50,539
 [You-Xuan] The planner and the automatic tier are the clear win.
 
-188
+185
 00:13:50,619 --> 00:13:55,619
 [You-Xuan] Simple flags from the model,
 plus a simple rule in code, work well.
 
-189
+186
 00:13:56,257 --> 00:13:59,247
 [You-Xuan] A judge needs clear rules.
 
-190
+187
 00:13:59,327 --> 00:14:04,196
 [You-Xuan] A strict judge with
 wrong reasons can hurt good answers.
 
-191
+188
 00:14:04,276 --> 00:14:09,082
 [You-Xuan] And a rewrite can add
 new errors, like a fake citation.
 
-192
+189
 00:14:09,162 --> 00:14:14,162
 [You-Xuan] So always measure, with
 a grader from another model family.
 
-193
+190
 00:14:14,299 --> 00:14:19,299
 [You-Xuan] For future work, we will finish
 the blind re-run of the fixed judge.
 
-194
+191
 00:14:19,999 --> 00:14:24,999
 [You-Xuan] We plan a judge from
 another model family, such as DeepSeek.
 
-195
+192
 00:14:25,199 --> 00:14:30,199
 [You-Xuan] We will not raise the tier when
 the student only asks for the full code again.
 
-196
+193
 00:14:31,526 --> 00:14:36,526
 [You-Xuan] And we will check the submission
 rules with a fixed list, not with the model.
 
-197
+194
 00:14:39,290 --> 00:14:41,196
 [You-Xuan] To sum up.
 
-198
+195
 00:14:41,276 --> 00:14:45,289
 [You-Xuan] Our AI TA guides students one hint at a time.
 
-199
+196
 00:14:45,369 --> 00:14:49,923
 [You-Xuan] It moves up a tier on
 its own when a student is stuck.
 
-200
+197
 00:14:50,003 --> 00:14:55,003
 [You-Xuan] It checks every reply, with code
 and with a judge, and it shows every check.
 
-201
+198
 00:14:55,961 --> 00:14:58,910
 [You-Xuan] Thank you for listening.

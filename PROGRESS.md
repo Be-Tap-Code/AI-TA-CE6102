@@ -18,7 +18,7 @@ This repo is the team's working copy for the Final Project. It is built on Nguye
 | Proposal, 1 page (5) | ✅ [docs/final/proposal.md](docs/final/proposal.md) (489 words, roles from `docs/PROPOSAL.md`) | Team to check names and roles |
 | Implementation (25) | ✅ Mostly done (see section 2) | Optional UI polish |
 | Evaluation, before vs after (15) | ✅ Two runs, same finding (the judge rewrote the Q1 fact answer). Ollama on the RTX 3080: [docs/EVALUATION.md](docs/EVALUATION.md) (BASIC 146 vs ADVANCED 150). Kaggle fp16, graded blind: [docs/final/evaluation.md](docs/final/evaluation.md) (automatic tier 0.45 → 0.95; judge precision 0.81, recall 0.52; benchmark 170 → 155; latency 30.3 → 57.3 s) | Done. Judge fix re-run: benchmark 164 vs BEFORE 163 (same grading), Q1 back to 17, rewrites better 6 / worse 4 |
-| Code runs end to end (5) | ✅ On one PC (Windows, RTX 3080) | Check it on the other members' PCs |
+| Code runs end to end (5) | ✅ Two setups: one PC with Ollama (Windows, RTX 3080, Quan) and Kaggle (3 accounts, 86 evaluation turns, 0 errors, Nguyen Truong Phuc) | Done |
 | Docs: README + system notes (10) | ✅ README (both run modes, document links), change notes, `docs/final/system_design.md` with roles | Team to check |
 | Presentation + demo video, ~15 min, English (15) | ❌ | Script, recording; each member presents their own part (no AI voice) |
 | Submission | ❌ | Code + docs to eeClass; video link in the Google Form |
