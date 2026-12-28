@@ -133,7 +133,9 @@ async def chat(
         sampling = {"top_p": 0.95, "top_k": 20} if thinking else None
         message = await _post_ollama(_ollama_payload(
             messages, num_predict=answer_tokens + (settings.thinking_budget_tokens if thinking else 0),
-            temperature=max(temp, 0.5) if thinking else temp, thinking=thinking, sampling=sampling,
+            # same rule as the Kaggle branch below: Qwen3 thinking-mode sampling (0.6 unless set, never < 0.5)
+            temperature=(0.6 if temperature is None else max(temperature, 0.5)) if thinking else temp,
+            thinking=thinking, sampling=sampling,
         ))
         answer, reasoning, truncated = _split_reasoning(message)
         if thinking and (truncated or not answer):

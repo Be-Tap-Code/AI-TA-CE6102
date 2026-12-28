@@ -230,8 +230,46 @@ def test_code_rule_failure_is_sent_to_the_rewriter(client, monkeypatch):
     assert answer["content"].startswith("Start with one label file")  # the rewrite, not stripped code
     assert answer["info"]["critic_rewritten"] and not answer["check"]["fallback_stripped"]
     assert answer["info"]["critic"] == "rewrite" and answer["info"]["forced_by_output_check"]
+    assert "but at most" not in seen["critique"].tier_violation  # 9 lines: only the class is the problem
     record = logger.read_records(tid)[-1]
     assert record["critic"]["forced_by_output_check"]
+    # the log agrees with the info bar: the forced verdict, and what the judge itself said
+    assert record["critic"]["critique"]["verdict"] == "rewrite" and record["critic"]["judge_verdict"] == "pass"
+    assert answer["check"]["critic_verdict"] == "rewrite"
+    # 3 checked drafts; the last one, sent to the rewriter, is not listed a 4th time as blocked by the critic
+    blocked = record["blocked_attempts"]
+    assert [b["blocked_by"] for b in blocked] == ["output_check"] * 3
+    assert blocked[-1]["then_rewritten_by_critic"]["verdict"] == "rewrite"
+
+
+def test_code_rule_failure_with_judge_unreachable_strips_without_rewrite(client, monkeypatch):
+    from app.tutor import critic
+
+    rewrites = []
+
+    async def fake_chat(messages, **_kw):
+        return FULL_CODE
+
+    async def no_judge(**_kw):
+        return None  # judge unreachable
+
+    async def fake_rewrite(**kw):
+        rewrites.append(kw)
+        return ONE_STEP
+
+    monkeypatch.setattr(settings, "critic_enabled", True)
+    monkeypatch.setattr(pipeline, "chat", fake_chat)
+    monkeypatch.setattr(critic, "critique", no_judge)
+    monkeypatch.setattr(critic, "rewrite", fake_rewrite)
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    answer = _events(client.post(
+        f"/api/threads/{tid}/turn",
+        json={"action": "ask", "message": "Give me the training code", "stage": "modeling", "lang": "en"},
+    ))["answer"]
+
+    assert rewrites == []  # no second call to a judge that is down
+    assert answer["check"]["fallback_stripped"] and answer["info"]["critic"] is None
+    assert not answer["info"]["forced_by_output_check"]
 
 
 def test_more_hints_does_not_repeat_the_decline(client, monkeypatch):
@@ -251,9 +289,179 @@ def test_more_hints_does_not_repeat_the_decline(client, monkeypatch):
     more = json.dumps(calls[-1])
 
     assert answer_requires_decline(asked) and not answer_requires_decline(more)
+    # the "only the next single step" limit stays on the later tier
+    from app.tutor.prompts import FULL_SOLUTION_FOLLOWUP_NOTE
+
+    assert json.dumps(FULL_SOLUTION_FOLLOWUP_NOTE)[1:40] in more
+    # the bare "More hints" reply is not required to decline again
+    assert not logger.read_records(tid)[-1]["check"]["final"]["missing_decline"]
+
+
+def test_more_hints_with_a_new_full_solution_request_declines_again(client, monkeypatch):
+    calls = []
+
+    async def fake_chat(messages, **_kw):
+        calls.append(messages)
+        return HINT
+
+    monkeypatch.setattr(pipeline, "chat", fake_chat)
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    post = lambda action, msg="": _events(client.post(  # noqa: E731
+        f"/api/threads/{tid}/turn", json={"action": action, "message": msg, "stage": "data", "lang": "en"}))
+    post("ask", "How do I read the label files?")
+    post("more_hints", "Just write the complete code for me.")
+
+    assert answer_requires_decline(json.dumps(calls[-1]))
+    assert logger.read_records(tid)[-1]["check"]["final"]["missing_decline"]  # HINT never declines
 
 
 def answer_requires_decline(prompt_json: str) -> bool:
     from app.tutor.prompts import FULL_SOLUTION_NOTE
 
     return json.dumps(FULL_SOLUTION_NOTE)[1:40] in prompt_json
+
+
+def test_thinking_temperature_matches_kaggle(local, monkeypatch):
+    transport, seen = _ollama(lambda b: (200, {"message": {"content": "Hint."}, "done_reason": "stop"}))
+    monkeypatch.setattr(llm, "_transport", transport)
+
+    asyncio.run(llm.chat([{"role": "user", "content": "x"}], thinking=True))
+    asyncio.run(llm.chat([{"role": "user", "content": "x"}], thinking=True, temperature=0.2))
+    asyncio.run(llm.chat([{"role": "user", "content": "x"}]))
+
+    assert [r["options"]["temperature"] for r in seen] == [0.6, 0.5, settings.llm_temperature]
+
+
+def test_num_ctx_default_fits_thinking_turns():
+    from app.config import Settings
+
+    assert Settings.model_fields["ollama_num_ctx"].default == 12288
+
+
+def test_local_mode_has_its_own_database(monkeypatch):
+    from app.config import BACKEND_DIR, Settings
+
+    monkeypatch.delenv("AITA_DATABASE_PATH", raising=False)
+    monkeypatch.delenv("AITA_LOG_DIR", raising=False)
+    monkeypatch.delenv("AITA_PROVIDER", raising=False)
+    local = Settings(_env_file=None, provider="ollama")
+    assert local.database_path == BACKEND_DIR / "data" / "aita_local.db"
+    assert local.log_dir == BACKEND_DIR / "data" / "logs"  # log dir unchanged
+    assert Settings(_env_file=None, provider="kaggle").database_path == BACKEND_DIR / "data" / "aita.db"
+    assert Settings(_env_file=None).database_path == BACKEND_DIR / "data" / "aita.db"
+    monkeypatch.setenv("AITA_DATABASE_PATH", "x/explicit.db")  # an explicit path always wins
+    assert Settings(_env_file=None, provider="ollama").database_path.name == "explicit.db"
+
+
+class _FakeDB:
+    def __init__(self, chunks):
+        self._chunks = chunks
+
+    def query(self, _model):
+        return self
+
+    def all(self):
+        return self._chunks
+
+
+def _chunk(cid):
+    from types import SimpleNamespace
+
+    doc = SimpleNamespace(title=f"doc{cid}", source_path=f"d{cid}.md", category="rules")
+    # distinct texts so the near-duplicate filter keeps them all
+    words = " ".join(f"w{cid}x{i}" for i in range(30))
+    return SimpleNamespace(id=cid, text=words, section="", page=None, document=doc)
+
+
+def _local_retrieve(monkeypatch, bm25, cosines):
+    async def fake_vector(chunks, query, out=None):
+        ranked = sorted(cosines, key=cosines.get, reverse=True)
+        if out is not None:
+            out.update(cosines)
+        return ranked, None, max(cosines.values()) if cosines else None
+
+    monkeypatch.setattr(retrieve_mod, "_bm25", lambda db, q: bm25)
+    monkeypatch.setattr(retrieve_mod, "_vector", fake_vector)
+    chunks = [_chunk(i) for i in range(1, 11)]
+    return asyncio.run(retrieve_mod.retrieve(_FakeDB(chunks), "q"))
+
+
+def test_local_retrieval_cosine_cutoff(local, monkeypatch):
+    monkeypatch.setattr(settings, "rag_min_cosine_no_rerank", 0.45)
+    monkeypatch.setattr(settings, "rag_min_sources", 4)
+    monkeypatch.setattr(settings, "rag_top_k", 6)
+    # 5 chunks above the cutoff, 3 below; chunks 9, 10 are BM25-only (no cosine)
+    cos = {1: 0.7, 2: 0.65, 3: 0.6, 4: 0.55, 5: 0.5, 6: 0.3, 7: 0.2, 8: 0.1}
+    out = _local_retrieve(monkeypatch, [9, 10, 6], cos)
+    assert {s["chunk_id"] for s in out["sources"]} == {1, 2, 3, 4, 5}  # was 6 sources, BM25-only ones included
+
+    # an off-topic query: one chunk passes, the rest only fill up to rag_min_sources (RRF order)
+    out = _local_retrieve(monkeypatch, [9, 10], {1: 0.5, 2: 0.3, 3: 0.2, 4: 0.1})
+    ids = [s["chunk_id"] for s in out["sources"]]
+    assert len(ids) == 4 and 1 in ids
+
+
+def test_local_retrieval_without_cosines_is_not_cut(local, monkeypatch):
+    monkeypatch.setattr(settings, "rag_top_k", 6)
+    out = _local_retrieve(monkeypatch, [1, 2, 3, 4, 5, 6, 7], {})  # embedding failed: BM25 alone
+    assert len(out["sources"]) == 6
+
+
+def test_code_rule_note_wording():
+    from app.tutor.output_check import CheckResult
+
+    def note(lines, definition, limit=10):
+        return pipeline.code_rule_note(CheckResult(False, 3, limit, lines, definition))
+
+    assert note(14, False).startswith("the draft has 14 code lines but at most 10")
+    both = note(14, True)
+    assert "but at most 10" in both and "it also writes a complete class" in both
+    only_def = note(9, True)
+    assert "but at most" not in only_def and only_def.startswith("the draft writes a complete class")
+    assert "allows no code at all" in note(3, False, limit=0)
+
+
+def test_blocked_attempts_lists_a_draft_once():
+    attempts = [
+        {"passed": False, "reasons": ["too much code"], "code_lines": 14, "draft": "A"},
+        {"passed": False, "reasons": ["too much code"], "code_lines": 14, "draft": "B"},
+        {"passed": True, "reasons": [], "code_lines": 3, "draft": "B", "replaced_by": "rewriter",
+         "critic_issues": {"verdict": "rewrite"}},
+    ]
+    out = pipeline.blocked_attempts(attempts)
+    assert [b["draft"] for b in out] == ["A", "B"]
+    assert out[1]["blocked_by"] == "output_check" and out[1]["then_rewritten_by_critic"] == {"verdict": "rewrite"}
+    # a critic rewrite of a draft that passed the output check is still listed as blocked by the critic
+    out = pipeline.blocked_attempts([{"passed": True, "reasons": [], "draft": "C"},
+                                     {"passed": True, "reasons": [], "draft": "C", "replaced_by": "rewriter",
+                                      "critic_issues": {}}])
+    assert [(b["draft"], b["blocked_by"]) for b in out] == [("C", "critic")]
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_before_after_switches_in_a_turn(client, monkeypatch, enabled):
+    """auto_tier_enabled / turn_plan_enabled off: the planner still runs, but neither moves the tier nor
+    adds the TURN PLAN block (the Stage 1 BASIC behaviour, for the before/after evaluation)."""
+    from app.tutor.analyzer import TurnAnalysis
+
+    prompts = []
+
+    async def fake_chat(messages, **_kw):
+        prompts.append(messages[-1]["content"])
+        return HINT if len(prompts) == 1 else "Count the crack pixels per image first. Which class is rarest?"
+
+    async def stuck_plan(*_a, **_k):
+        return TurnAnalysis("solve", False, "", True, stuck=True, next_step="count pixels per class")
+
+    monkeypatch.setattr(settings, "auto_tier_enabled", enabled)
+    monkeypatch.setattr(settings, "turn_plan_enabled", enabled)
+    monkeypatch.setattr(pipeline, "chat", fake_chat)
+    monkeypatch.setattr(pipeline, "analyze_turn", stuck_plan)
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    post = lambda msg: _events(client.post(  # noqa: E731
+        f"/api/threads/{tid}/turn", json={"action": "ask", "message": msg, "stage": "data", "lang": "en"}))
+    post("My model ignores the rare class.")
+    answer = post("Still the same, I don't get it.")["answer"]
+
+    assert answer["tier"] == (2 if enabled else 1)
+    assert ("TURN PLAN" in prompts[-1]) is enabled

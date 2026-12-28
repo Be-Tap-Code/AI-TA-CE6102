@@ -9,10 +9,14 @@ ADVANCED: a plain "ask" is also adjusted from the planner's reading of the dialo
   a different problem                -> new question (tier 1, question_no + 1)
   anything else                      -> unchanged
 At most one step per turn; the buttons are never overridden.
+With AITA_AUTO_TIER_ENABLED=false the plan is ignored (buttons only, like the Stage 1 BASIC TA),
+for the before/after evaluation.
 """
 
 from dataclasses import dataclass
 from typing import Literal
+
+from app.config import settings
 
 Action = Literal["ask", "more_hints", "new_question"]
 MAX_TIER = 3
@@ -36,7 +40,7 @@ def decide_state(tier: int, question_no: int, action: Action, plan=None) -> Stat
         return StateDecision(1, question_no + 1, False, "button")
     if action == "more_hints":
         return StateDecision(min(tier + 1, MAX_TIER), question_no, False, "button")
-    if plan is None or plan.kind == "chitchat":
+    if plan is None or plan.kind == "chitchat" or not settings.auto_tier_enabled:
         return StateDecision(tier, question_no)
     if not plan.same_problem:
         return StateDecision(1, question_no + 1, True, "new_problem")

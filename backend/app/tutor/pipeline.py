@@ -196,9 +196,14 @@ def code_rule_note(result) -> str:
     """What the rewriter must change so the code checks pass (code has the last word)."""
     if result.limit == 0:
         return f"the draft has {result.code_lines} code lines but this hint level allows no code at all: explain in words only"
-    note = f"the draft has {result.code_lines} code lines but at most {result.limit} are allowed at this hint level"
-    if result.has_definition:
-        note += "; it also writes a complete class or function. Do not write any `class` or `def` line"
+    too_long = result.code_lines > result.limit
+    note = (f"the draft has {result.code_lines} code lines but at most {result.limit} are allowed at this hint level"
+            if too_long else "")
+    if result.has_definition:  # may be the only problem: the line count can be within the limit
+        note += ("; it also writes" if too_long else "the draft writes") + (
+            " a complete class or function. Do not write any `class` or `def` line")
+        if not too_long:
+            note += f" (and keep at most {result.limit} code lines)"
     return note + (". Keep ONE short example of plain statements for a single step (for example reading one "
                    "label file), with a TODO where the student continues")
 
@@ -208,6 +213,10 @@ def blocked_attempts(attempts: list[dict]) -> list[dict]:
     out = []
     for i, a in enumerate(attempts, 1):
         if a.get("replaced_by") == "rewriter":
+            same = next((b for b in reversed(out) if b["draft"] == a["draft"]), None)
+            if same is not None:  # the draft that failed the output check went to the rewriter: list it once
+                same["then_rewritten_by_critic"] = a.get("critic_issues")
+                continue
             out.append({"attempt": i, "blocked_by": "critic", "issues": a.get("critic_issues"), "draft": a["draft"]})
         elif not a["passed"]:
             out.append({"attempt": i, "blocked_by": "output_check", "reasons": a["reasons"],
@@ -253,6 +262,7 @@ async def run_turn(
     lang = lang if lang in LANGS else "en"
     stage = stage if stage in STAGES else "task"
     message = (message or "").strip()
+    typed = bool(message)  # "More hints" with no text of its own gets a placeholder message below
     if action == "more_hints" and not message:
         message = MORE_HINTS_TEXT[lang]
     if not message:
@@ -301,6 +311,7 @@ async def run_turn(
     # Tier policy: buttons as before; a plain "ask" may escalate (stuck, no progress) or start a new question
     # (different problem) from the planner. Only after the first assistant reply of the thread.
     # (thread.tier / question_no already hold the button result: decide from it, "ask" only, never twice)
+    # (settings.auto_tier_enabled off: decide_state ignores the plan, buttons only like the Stage 1 BASIC TA)
     decision = decide_state(
         button_tier, button_qno, "ask", analysis if (action == "ask" and prev_reply) else None
     )
@@ -345,14 +356,20 @@ async def run_turn(
             web_error = str(exc)
             yield {"event": "web_error", "message": web_error}
         yield {"event": "web_sources", "sources": web_sources}
-    # The decline is said once, when the student asks for the full solution; "More hints" is not
-    # a new request (seen on qwen3:8b: every tier started with the same "I will not write it" line).
-    full_solution = action != "more_hints" and (
-        bool(analysis and analysis.wants_full_solution) or wants_full_solution(message)
+    # On "More hints" the analyzer saw the question's first message, so a full-solution request stays
+    # known and the prompt keeps "only the next single step" on the later tiers too. The decline itself
+    # is said once: a bare "More hints" is not a new request (seen on qwen3:8b: every tier started with
+    # the same "I will not write it" line); a new full-solution request typed with it is declined again.
+    full_solution = bool(analysis and analysis.wants_full_solution) or wants_full_solution(message) or (
+        action == "more_hints" and wants_full_solution(query)
     )
+    if action == "more_hints":
+        require_decline = typed and wants_full_solution(message)
+    else:
+        require_decline = full_solution
     check = lambda text: check_reply(  # noqa: E731
         text, tier, previous=previous, require_example=more, require_web_cite=bool(web_sources), lang=lang,
-        kind=analysis.kind if analysis else None, debug_code=debug_code, require_decline=full_solution,
+        kind=analysis.kind if analysis else None, debug_code=debug_code, require_decline=require_decline,
     )
 
     # Built-in reasoning (Qwen3 thinking) for problem-solving turns; facts/chitchat stay fast.
@@ -371,7 +388,8 @@ async def run_turn(
     messages = build_messages(
         question=message, history=history, sources=sources, tier=tier, stage=stage, lang=lang, more_hints=more,
         web_sources=web_sources, factual=analysis is not None and analysis.kind == "fact",
-        debug_code=debug_code, wants_full_solution=full_solution, plan=analysis,
+        debug_code=debug_code, wants_full_solution=full_solution, decline=require_decline,
+        plan=analysis if settings.turn_plan_enabled else None,  # off: the fixed tier templates only
     )
     attempts: list[dict] = []
     try:
@@ -411,12 +429,14 @@ async def run_turn(
             student_code=(first_msg or message) if debug_code else None,
         )
         critic_info = {"critique": critic.critique_log(crit), "rewritten": False}
-        if not result.passed and result.code_problem:
+        if crit is not None and not result.passed and result.code_problem:
             # the retries did not fix the code rules: hand them to the rewriter explicitly, otherwise it
-            # keeps the class/def it was given and its rewrite is rejected too (seen on qwen3:8b, tier 3)
-            crit = crit or critic.Critique()
+            # keeps the class/def it was given and its rewrite is rejected too (seen on qwen3:8b, tier 3).
+            # Judge unreachable (crit None): no rewrite call, the code is stripped below.
+            critic_info["judge_verdict"] = crit.verdict
             crit.verdict = "rewrite"
             crit.tier_violation = "; ".join(filter(None, [crit.tier_violation, code_rule_note(result)]))
+            critic_info["critique"] = critic.critique_log(crit)  # the log and the info bar show the forced verdict
             critic_info["forced_by_output_check"] = result.reasons
         if crit is not None and crit.needs_rewrite:
             yield {"event": "rewrite", "issues": crit.to_dict()}
@@ -471,7 +491,7 @@ async def run_turn(
         "stage": stage, "tier": tier, "lang": lang, "content": final,
         "sources": [s["chunk_id"] for s in sources], "retrieval_degraded": retrieval["degraded"],
         "check": check_info,
-        "blocked_drafts": [a["draft"] for a in attempts if not a["passed"]],
+        "blocked_drafts": list(dict.fromkeys(a["draft"] for a in attempts if not a["passed"])),
         # every draft the student never saw, with WHY it was not shown (output check or critic)
         "blocked_attempts": blocked_attempts(attempts),
         "web": web, "web_urls": [w["url"] for w in web_sources], "web_error": web_error,

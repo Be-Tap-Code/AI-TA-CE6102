@@ -238,6 +238,11 @@ FULL_SOLUTION_NOTE = (
     "(The student asks for the complete solution: start with ONE short sentence saying you will not write the "
     "whole script (they learn more by building it), then give only the next single step.)"
 )
+# later tiers of the same question ("More hints"): the decline was already said once, the limit stays
+FULL_SOLUTION_FOLLOWUP_NOTE = (
+    "(Earlier in this question the student asked for the complete solution. You already said you will not "
+    "write it: do not say it again, and still give only the next single step, not the whole script.)"
+)
 
 
 def format_plan(plan) -> str:
@@ -281,6 +286,7 @@ def build_messages(
     factual: bool = False,
     debug_code: bool = False,
     wants_full_solution: bool = False,
+    decline: bool = True,
     plan=None,
 ) -> list[dict]:
     system = SYSTEM_PROMPT.format(
@@ -316,7 +322,7 @@ def build_messages(
     if debug_code:
         user += "\n\n" + DEBUG_COMMON + " " + DEBUG_TIER[tier]
     if wants_full_solution:
-        user += "\n\n" + FULL_SOLUTION_NOTE
+        user += "\n\n" + (FULL_SOLUTION_NOTE if decline else FULL_SOLUTION_FOLLOWUP_NOTE)
     plan_block = format_plan(plan)
     if plan_block:
         user += "\n\n" + plan_block

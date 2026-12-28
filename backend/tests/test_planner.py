@@ -119,3 +119,14 @@ def test_turn_plan_block_and_reminder_last():
 def test_turn_plan_absent_or_empty():
     assert "TURN PLAN" not in _user(None)
     assert "TURN PLAN" not in _user(_plan())
+
+
+def test_auto_tier_off_ignores_the_plan(monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "auto_tier_enabled", False)
+    for plan in (_plan(stuck=True), _plan(same_problem=False), _plan(stuck=True, progress=True)):
+        d = decide_state(2, 5, "ask", plan)
+        assert (d.tier, d.question_no, d.auto) == (2, 5, False)
+    assert next_state(2, 5, "more_hints", _plan(stuck=True)) == (3, 5)  # buttons still work
+    assert next_state(2, 5, "new_question") == (1, 6)

@@ -104,7 +104,15 @@ async def retrieve(db: Session, query: str, top_k: int | None = None) -> dict:
         # question vs Chinese/English passages, and one surviving chunk can hide the right one
         shortlist = relevant if len(relevant) >= settings.rag_min_sources else shortlist[: settings.rag_min_sources]
     except _NoRerank:
-        pass  # local mode: the RRF order (BM25 + bge-m3) is the final order
+        # local mode: the RRF order (BM25 + bge-m3) is the final order, cut by the bge-m3 cosine
+        # (without it every query got rag_top_k sources). BM25-only hits (no cosine) and low-cosine
+        # chunks only fill up to rag_min_sources. No cosines at all (embedding failed): no cut.
+        if cosines:
+            cut = settings.rag_min_cosine_no_rerank
+            kept = {cid for cid in shortlist if cosines.get(cid, -1.0) >= cut}
+            fill = [cid for cid in shortlist if cid not in kept][: max(0, settings.rag_min_sources - len(kept))]
+            kept.update(fill)
+            shortlist = [cid for cid in shortlist if cid in kept]
     except EmbedError as exc:
         degraded = (degraded + "; " if degraded else "") + f"no rerank ({exc})"
 

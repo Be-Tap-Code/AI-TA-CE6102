@@ -29,7 +29,10 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
     ollama_llm_model: str = "qwen3:8b"
     ollama_embed_model: str = "bge-m3"
-    ollama_num_ctx: int = 8192  # Ollama's default (2048-4096) is too short for prompt + 6 sources + history
+    # Ollama's default (2048-4096) is too short. Measured with the Qwen3 tokenizer: prompt (6 sources + history
+    # + debug/tier-3 notes) + num_predict (answer + thinking budget) reaches ~11.3k tokens on thinking turns;
+    # 8192 made Ollama shift the context mid-generation
+    ollama_num_ctx: int = 12288
     ollama_keep_alive: str = "30m"
     ollama_warmup: bool = True  # load both models into the GPU when the backend starts
     # the bge-reranker step needs the Kaggle embed server; Ollama has no rerank API
@@ -53,6 +56,8 @@ class Settings(BaseSettings):
     embed_retries: int = 2
 
     # --- storage ---
+    # local mode (provider=ollama) defaults to data/aita_local.db: its bge-m3 vectors (Ollama) would otherwise
+    # overwrite the Kaggle ones when the KB is ingested; an explicit AITA_DATABASE_PATH always wins
     database_path: Path = BACKEND_DIR / "data" / "aita.db"
     log_dir: Path = BACKEND_DIR / "data" / "logs"
 
@@ -63,6 +68,9 @@ class Settings(BaseSettings):
     rag_bm25_weight: float = 0.5
     rag_rerank_min_score: float = 0.05
     rag_min_sources: int = 4
+    # without the reranker (local Ollama mode): drop chunks whose bge-m3 cosine is below this,
+    # keeping at least rag_min_sources (with the reranker, rag_rerank_min_score is the cutoff)
+    rag_min_cosine_no_rerank: float = 0.45
     rag_chunk_chars: int = 900
     rag_chunk_overlap: int = 120
 
@@ -82,6 +90,9 @@ class Settings(BaseSettings):
     tutor_thinking: str = "auto"
     thinking_budget_tokens: int = 2500  # extra max_tokens for the <think> phase
     analyzer_enabled: bool = True  # LLM classifies each turn (kind, needs_web, ...) before answering
+    # before/after evaluation switches (both on = ADVANCED; both off = the Stage 1 BASIC tier policy):
+    auto_tier_enabled: bool = True  # planner's stuck / same_problem / progress may move the tier on "ask"
+    turn_plan_enabled: bool = True  # planner's TURN PLAN block in the tutor prompt (off: fixed tier templates)
 
     # --- tutor ---
     max_code_lines: int = 10
@@ -113,6 +124,8 @@ class Settings(BaseSettings):
     def model_post_init(self, __context) -> None:  # noqa: D401
         if self.local:
             self.rerank_enabled = False
+            if "database_path" not in self.model_fields_set:  # not set by env / .env / argument
+                self.database_path = BACKEND_DIR / "data" / "aita_local.db"
         local = _kaggle_local()
         prefix = local.get("ntfy_prefix", "")
         if prefix:
