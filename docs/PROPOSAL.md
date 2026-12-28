@@ -1,10 +1,10 @@
 # Final Project Proposal: Extended AI TA for AI CUP 2026
 
-**Team:** Tran Minh Quan · Happy (Truong Phuc) · 吳艾真 · 鄭又瑄  
+**Team:** Tran Minh Quan · Nguyen Truong Phuc · 吳艾真 · 鄭又瑄  
 **Repository:** https://github.com/Be-Tap-Code/AI-TA-CE6102
 
 ## 1. Base AI TA and why
-The four members' Stage 1 AI TAs were compared on the same criteria: model, RAG, tiers, output check, logging and evaluation. We chose **Happy's AI TA** as the base. It had:
+The four members' Stage 1 AI TAs were compared on the same criteria: model, RAG, tiers, output check, logging and evaluation. We chose **Nguyen Truong Phuc's AI TA** as the base. It had:
 - the strongest model (Qwen3-8B);
 - hybrid retrieval (BM25 + bge-m3 + reranker) with `[S#]` citations;
 - three languages (EN / VI / zh-TW);
@@ -35,7 +35,7 @@ In the Stage 2 comparison it scored **171/200**, against 141 for GPT-6 and 135 f
 ## 5. Roles
 | Member | Role |
 |---|---|
-| Happy (Truong Phuc) | Base AI TA: architecture, planner, judge/rewriter, React UI; reviews the extension |
+| Nguyen Truong Phuc | Base AI TA: architecture, planner, judge/rewriter, React UI; reviews the extension |
 | Tran Minh Quan | Local Ollama mode, info bar, blocked-draft log, real-GPU testing and fixes, evaluation, proposal |
 | 鄭又瑄 | README + system notes (design, roles), UI polish, video editing |
 | 吳艾真 | Testing on other PCs and languages, team lead and eeClass submission |

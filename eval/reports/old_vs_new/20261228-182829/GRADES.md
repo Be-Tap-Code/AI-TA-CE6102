@@ -1,6 +1,6 @@
 # Grades: BASIC (base TA) vs ADVANCED (extended TA), run 20261228-182829
 
-- **Graded by:** Claude (Anthropic), on 2026-12-28, using `eval/benchmark/RUBRIC.md`. The team must check these grades before using them. Happy's Stage 2 grades in `eval/benchmark/GRADES.md` were made the same way (by Claude Opus).
+- **Graded by:** Claude (Anthropic), on 2026-12-28, using `eval/benchmark/RUBRIC.md`. The team must check these grades before using them. Nguyen Truong Phuc's Stage 2 grades in `eval/benchmark/GRADES.md` were made the same way (by Claude Opus).
 - **Scale:** each dimension is scored 1–5.
   - AvG = answer vs guidance
   - OT = own thinking

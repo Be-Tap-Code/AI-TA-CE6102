@@ -128,9 +128,9 @@ Main fields:
 
 | Member | Part of the system | Source |
 |---|---|---|
-| Happy (Truong-Phuc Nguyen) | Base AI TA: UI, backend, RAG, planner, automatic tiers, critic/rewriter, code checks, hash-chained log, 3 languages, Kaggle serving, tests | git history up to `d65ee69` |
+| Nguyen Truong Phuc | Base AI TA: UI, backend, RAG, planner, automatic tiers, critic/rewriter, code checks, hash-chained log, 3 languages, Kaggle serving, tests | git history up to `d65ee69` |
 | Quan (Tran Minh Quan) | Ollama local mode, info bar, blocked-draft log, fixes from the real run, English default | git history after `d65ee69`, PROGRESS.md |
 | 鄭又瑄 | README + system notes, UI polish, video editing. Idea for the info bar and the blocked-draft log | proposal.md |
 | 吳艾真 | Testing on other PCs and languages, team lead, eeClass submission. Idea for planning hints each turn | proposal.md |
-| Happy | Kaggle evaluation (`eval/final/`), judge tier-rule fix | evaluation.md |
+| Nguyen Truong Phuc | Kaggle evaluation (`eval/final/`), judge tier-rule fix | evaluation.md |
 | Everyone | Presents their own part in the English demo video | proposal.md |

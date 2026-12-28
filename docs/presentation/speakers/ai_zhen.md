@@ -48,7 +48,7 @@ Hello everyone. Our project is an AI teaching assistant for AI CUP 2026. It help
 - **On screen:** Slide 02 Team and roles (`02_team.png`)
 - **Delivery:** Point to each name card as you say it. Ollama: *oh-LAH-mah*.
 
-We are a team of four. I am Ai-Zhen, the team lead. I tested the system on other computers and in other languages. Happy built the base AI TA: the planner, the judge and the web UI. He also ran the Kaggle evaluation. Quan made the local mode with Ollama, the info bar and the blocked-draft log. He tested it on a real GPU. You-Xuan wrote the README and the system notes. She polished the UI and edited this video. Each of us presents our own part.
+We are a team of four. I am Ai-Zhen, the team lead. I tested the system on other computers and in other languages. Nguyen Truong Phuc built the base AI TA: the planner, the judge and the web UI. He also ran the Kaggle evaluation. Quan made the local mode with Ollama, the info bar and the blocked-draft log. He tested it on a real GPU. You-Xuan wrote the README and the system notes. She polished the UI and edited this video. Each of us presents our own part.
 
 ### S03 · 35 s
 
@@ -60,17 +60,17 @@ First, the goal. In AI CUP 2026, students find hotspots and cracks in solar pane
 ### S04 · 35 s
 
 - **On screen:** Slide 04 Base choice (`04_base.png`)
-- **Delivery:** Stress the three numbers: **one-seventy-one**, one-forty-one, one-thirty-five. Turn to Happy at the end.
+- **Delivery:** Stress the three numbers: **one-seventy-one**, one-forty-one, one-thirty-five. Turn to Nguyen Truong Phuc at the end.
 
-In Stage 1, each of us built an AI TA. We had to pick one as our base. We picked Happy's TA. On the Stage 1 benchmark it scored 171 out of 200. GPT-6 scored 141 and Sonnet 5.5 scored 135, on the same ten questions. It already had the planner and the judge in code, 146 tests, and a log that shows any change. Now Happy will explain how it works.
+In Stage 1, each of us built an AI TA. We had to pick one as our base. We picked Nguyen Truong Phuc's TA. On the Stage 1 benchmark it scored 171 out of 200. GPT-6 scored 141 and Sonnet 5.5 scored 135, on the same ten questions. It already had the planner and the judge in code, 146 tests, and a log that shows any change. Now Nguyen Truong Phuc will explain how it works.
 
 ### S19 · 40 s
 
 - **On screen:** Slide 17 Testing on other PCs and languages (`17_testing.png`)
-- **Comes after:** Happy (S18)
+- **Comes after:** Nguyen Truong Phuc (S18)
 - **Delivery:** Replace the two [brackets] with your real setup and result. Stress **two things**.
 
-Thank you, Happy. My part was testing on other computers and in other languages. I installed the system on [PC: GPU and OS]. [RESULT: it ran end to end, or the problem you found]. I asked questions in English, Vietnamese and Traditional Chinese. I checked two things. Does the answer stay in my language? And is there any Simplified Chinese in the Chinese answers? My idea was to plan the hints each turn. Happy's planner already does this, with a turn plan.
+Thank you, Phuc. My part was testing on other computers and in other languages. I installed the system on [PC: GPU and OS]. [RESULT: it ran end to end, or the problem you found]. I asked questions in English, Vietnamese and Traditional Chinese. I checked two things. Does the answer stay in my language? And is there any Simplified Chinese in the Chinese answers? My idea was to plan the hints each turn. Nguyen Truong Phuc's planner already does this, with a turn plan.
 
 ### S20 · 20 s
 

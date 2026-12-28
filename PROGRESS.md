@@ -1,8 +1,8 @@
 # Final Project progress: Extended AI TA (CE6102)
 
-*Last updated: 2026-12-28 by Tran Minh Quan (Be-Tap-Code) and Happy (Truong Phuc)*
+*Last updated: 2026-12-28 by Tran Minh Quan (Be-Tap-Code) and Nguyen Truong Phuc*
 
-This repo is the team's working copy for the Final Project. It is built on Happy's AI TA ([ntphuc149/CE6102_AITA](https://github.com/ntphuc149/CE6102_AITA)), and its full history is kept. Happy's base already had the planner, the automatic tiers and the critic/rewriter; see `docs/advanced_design.md`. The new work is in the commits after `d65ee69`.
+This repo is the team's working copy for the Final Project. It is built on Nguyen Truong Phuc's AI TA ([ntphuc149/CE6102_AITA](https://github.com/ntphuc149/CE6102_AITA)), and its full history is kept. Nguyen Truong Phuc's base already had the planner, the automatic tiers and the critic/rewriter; see `docs/advanced_design.md`. The new work is in the commits after `d65ee69`.
 
 - How to run: [README.md](README.md), section "Run on your own PC with Ollama".
 - What changed and why: [docs/final_project_changes.md](docs/final_project_changes.md).
@@ -27,13 +27,13 @@ This repo is the team's working copy for the Final Project. It is built on Happy
 
 | Who | What |
 |---|---|
-| Happy | Base AI TA: React UI, FastAPI backend, RAG (BM25 + bge-m3 + reranker), planner with automatic tiers, critic/rewriter, output checks, hash-chained log, 3 languages, 146 tests |
+| Nguyen Truong Phuc | Base AI TA: React UI, FastAPI backend, RAG (BM25 + bge-m3 + reranker), planner with automatic tiers, critic/rewriter, output checks, hash-chained log, 3 languages, 146 tests |
 | Quan | Ran the whole system on one PC with Ollama (`qwen3:8b` + `bge-m3`), no Kaggle needed (Kaggle mode unchanged) |
 | Quan (idea from 又萱) | Info bar under every answer: tier and why, output check, judge verdict, time, model, `[S#]` sources with scores |
 | Quan (idea from 又萱) | Log of every blocked draft with the reason, plus `backend/scripts/show_blocked.py` |
 | Quan | English is now the default UI and answer language, for the English presentation (VI and 繁中 still available) |
 | Quan | First real run on an RTX 3080, with 5 problems found and fixed (below). Added 9 tests, 155 in total, passing on Linux and Windows |
-| 艾真 (idea) | Planning hints so they stay coherent. Happy's planner already re-plans every turn (`student_idea`, `tried`, `next_step`, `avoid`) |
+| 艾真 (idea) | Planning hints so they stay coherent. Nguyen Truong Phuc's planner already re-plans every turn (`student_idea`, `tried`, `next_step`, `avoid`) |
 
 The five problems from the real run, and their fixes:
 
@@ -53,7 +53,7 @@ Known weakness, kept for the evaluation: at tier 1 the TA sometimes already name
 
 | Who | Task |
 |---|---|
-| Happy | Review this repo. Check that the Kaggle mode still works. Optional UI polish. Write the design part of the system notes |
+| Nguyen Truong Phuc | Review this repo. Check that the Kaggle mode still works. Optional UI polish. Write the design part of the system notes |
 | 又萱 | Test on your own PC: the info bar, the blocked-reply log and zh-TW answers. Present these two features in the video |
 | 艾真 | Write the 1-page proposal. Collect everyone's Stage 2 questions for the evaluation |
 | Quan | Evaluation script (old vs new TA) and running it on the GPU. README and roles section |

@@ -1,6 +1,6 @@
 # Final Project: changes on top of the base AI TA
 
-Base: the AI TA of Happy (Truong Phuc), branch `main` of `ntphuc149/CE6102_AITA`.
+Base: the AI TA of Nguyen Truong Phuc, branch `main` of `ntphuc149/CE6102_AITA`.
 It already had the planner, the automatic tiers and the critic/rewriter (see `advanced_design.md`).
 This branch, `local-ollama-extensions`, adds the following.
 

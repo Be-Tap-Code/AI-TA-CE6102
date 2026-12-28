@@ -13,7 +13,7 @@ Every scene lasts its script.md duration plus PAD seconds of silence at the end 
 video is about 15 min. Re-run after re-rendering a slide PNG (e.g. the [PENDING RE-RUN] values on slides 11
 and 16) or after editing script.md: everything is rebuilt from the PNGs, the clips' frames and the script.
 """
-import json, re, shutil, subprocess, sys, textwrap
+import json, os, re, shutil, subprocess, sys, textwrap
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -26,8 +26,24 @@ PY = sys.executable
 FPS = 30
 PAD = 1.0                         # silent seconds after each scene's speech
 KEEP_HEAD, KEEP_TAIL = 1.4, 0.4   # seconds of each model wait that stay on screen
-SEG_ENC = ["-c:v", "libx264", "-preset", "medium", "-crf", "14", "-pix_fmt", "yuv420p", "-r", str(FPS)]
-ENC = ["-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-r", str(FPS), "-movflags", "+faststart"]
+def _nvenc_ok() -> bool:
+    """True when ffmpeg can encode H.264 on an NVIDIA GPU (NVENC). AITA_VIDEO_CPU=1 forces libx264."""
+    if os.environ.get("AITA_VIDEO_CPU") == "1":
+        return False
+    r = subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=black:s=256x256:d=0.2",
+                        "-c:v", "h264_nvenc", "-f", "null", "-"], capture_output=True)
+    return r.returncode == 0
+
+
+GPU = _nvenc_ok()
+if GPU:  # NVENC: same look as crf 14 / 18, much faster than libx264 on a long video
+    SEG_ENC = ["-c:v", "h264_nvenc", "-preset", "p5", "-tune", "hq", "-rc", "vbr", "-cq", "14", "-b:v", "0",
+               "-pix_fmt", "yuv420p", "-r", str(FPS)]
+    ENC = ["-c:v", "h264_nvenc", "-preset", "p6", "-tune", "hq", "-rc", "vbr", "-cq", "19", "-b:v", "0",
+           "-pix_fmt", "yuv420p", "-r", str(FPS), "-movflags", "+faststart"]
+else:
+    SEG_ENC = ["-c:v", "libx264", "-preset", "medium", "-crf", "14", "-pix_fmt", "yuv420p", "-r", str(FPS)]
+    ENC = ["-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-r", str(FPS), "-movflags", "+faststart"]
 FONT = "C\\:/Windows/Fonts/segoeuib.ttf"
 LINE = 64                         # max characters per subtitle line (2 lines per cue)
 CUE_MAX = 5.0                     # seconds a cue stays at most
@@ -35,7 +51,7 @@ CUE_MAX = 5.0                     # seconds a cue stays at most
 # so it never covers the answer, the badges, the info bar or slide content
 STYLE = ("FontName=Segoe UI Semibold,FontSize=15,PrimaryColour=&H00FFFFFF,OutlineColour=&H30000000,"
          "BackColour=&H30000000,BorderStyle=3,Outline=7,Shadow=0,MarginV=5,Alignment=2")
-SPEAKER = {"艾真": "Ai-Zhen", "Happy": "Happy", "Quan": "Quan", "又瑄": "You-Xuan"}
+SPEAKER = {"艾真": "Ai-Zhen", "Nguyen Truong Phuc": "Nguyen Truong Phuc", "Quan": "Quan", "又瑄": "You-Xuan"}
 
 TAKES = {"c1c2": "2", "c4": "1", "c5": "1", "c3": "2"}
 TAKES.update(a.split("=") for a in sys.argv[1:])
@@ -52,7 +68,7 @@ def run(cmd, **kw):
 def parse_script():
     text = (PRES / "script.md").read_text(encoding="utf-8")
     scenes = []
-    for m in re.finditer(r"^### (S\d+) · (\S+) · (\d+) s.*?\n(.*?)(?=^### |\Z)", text, re.S | re.M):
+    for m in re.finditer(r"^### (S\d+) · ([^·\n]+?) · (\d+) s.*?\n(.*?)(?=^### |\Z)", text, re.S | re.M):
         sid, spk, dur, body = m.group(1), m.group(2), int(m.group(3)), m.group(4)
         screen = re.search(r"\*\*On screen:\*\* (.*)", body).group(1)
         png = re.search(r"`(\d\d_\w+\.png)`", screen)

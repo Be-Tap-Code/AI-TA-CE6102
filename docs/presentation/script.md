@@ -12,7 +12,7 @@ Planned length: **14:30** of speech in 26 scenes, plus about 30 s of slide chang
 | Speaker | Scenes | Time |
 |---|---|---|
 | 吳艾真 (Ai-Zhen) | S01, S02, S03, S04, S19, S20, S21 | 3:35 |
-| Happy (Truong-Phuc Nguyen) | S05, S06, S07, S08, S09, S15, S16, S17, S18 | 4:00 |
+| Nguyen Truong Phuc | S05, S06, S07, S08, S09, S15, S16, S17, S18 | 4:00 |
 | Tran Minh Quan | S10, S11, S12, S13, S14 | 3:30 |
 | 鄭又瑄 (You-Xuan) | S22, S23, S24, S25, S26 | 3:25 |
 | **Total** | 26 scenes | **14:30** |
@@ -31,7 +31,7 @@ Planned length: **14:30** of speech in 26 scenes, plus about 30 s of slide chang
 - **Speaker:** 吳艾真 (Ai-Zhen)
 - **On screen:** Slide 02 Team and roles (`02_team.png`)
 
-> We are a team of four. I am Ai-Zhen, the team lead. I tested the system on other computers and in other languages. Happy built the base AI TA: the planner, the judge and the web UI. He also ran the Kaggle evaluation. Quan made the local mode with Ollama, the info bar and the blocked-draft log. He tested it on a real GPU. You-Xuan wrote the README and the system notes. She polished the UI and edited this video. Each of us presents our own part.
+> We are a team of four. I am Ai-Zhen, the team lead. I tested the system on other computers and in other languages. Nguyen Truong Phuc built the base AI TA: the planner, the judge and the web UI. He also ran the Kaggle evaluation. Quan made the local mode with Ollama, the info bar and the blocked-draft log. He tested it on a real GPU. You-Xuan wrote the README and the system notes. She polished the UI and edited this video. Each of us presents our own part.
 
 ### S03 · 艾真 · 35 s (0:55–1:30)
 
@@ -45,39 +45,39 @@ Planned length: **14:30** of speech in 26 scenes, plus about 30 s of slide chang
 - **Speaker:** 吳艾真 (Ai-Zhen)
 - **On screen:** Slide 04 Base choice (`04_base.png`)
 
-> In Stage 1, each of us built an AI TA. We had to pick one as our base. We picked Happy's TA. On the Stage 1 benchmark it scored 171 out of 200. GPT-6 scored 141 and Sonnet 5.5 scored 135, on the same ten questions. It already had the planner and the judge in code, 146 tests, and a log that shows any change. Now Happy will explain how it works.
+> In Stage 1, each of us built an AI TA. We had to pick one as our base. We picked Nguyen Truong Phuc's TA. On the Stage 1 benchmark it scored 171 out of 200. GPT-6 scored 141 and Sonnet 5.5 scored 135, on the same ten questions. It already had the planner and the judge in code, 146 tests, and a log that shows any change. Now Nguyen Truong Phuc will explain how it works.
 
-### S05 · Happy · 30 s (2:05–2:35)
+### S05 · Nguyen Truong Phuc · 30 s (2:05–2:35)
 
-- **Speaker:** Happy (Truong-Phuc Nguyen)
+- **Speaker:** Nguyen Truong Phuc
 - **On screen:** Slide 05 Architecture (`05_architecture.png`)
 
 > Thank you, Ai-Zhen. This is one student turn. First, we search the AI CUP documents, with BM25, bge-m3 and a reranker. Next, the planner reads the dialogue. Then code decides the tier and builds the prompt. Qwen3-8B writes a draft. Rules in code check it. Then the judge reads it, and the rewriter fixes it if needed. At the end, everything goes into a hash-chained log.
 
-### S06 · Happy · 15 s (2:35–2:50)
+### S06 · Nguyen Truong Phuc · 15 s (2:35–2:50)
 
-- **Speaker:** Happy (Truong-Phuc Nguyen)
+- **Speaker:** Nguyen Truong Phuc
 - **On screen:** Slide 06 BASIC vs ADVANCED (`06_basic_advanced.png`)
 
 > In Stage 1, the student pressed a button to get more help, and the check only counted code lines. The ADVANCED parts are smarter tiers, and a check that reads the content.
 
-### S07 · Happy · 25 s (2:50–3:15)
+### S07 · Nguyen Truong Phuc · 25 s (2:50–3:15)
 
-- **Speaker:** Happy (Truong-Phuc Nguyen)
+- **Speaker:** Nguyen Truong Phuc
 - **On screen:** Slide 07 Planner and automatic tiers (`07_planner.png`)
 
 > The first part is the planner. It is one short model call. It answers three questions. Is the student stuck? Did they make progress? Is it the same problem? Then a rule in code moves the tier. Stuck with no progress: one tier up. A new problem: back to tier 1. Let me show you.
 
-### S08 · Happy · 40 s (3:15–3:55)
+### S08 · Nguyen Truong Phuc · 40 s (3:15–3:55)
 
-- **Speaker:** Happy (Truong-Phuc Nguyen)
+- **Speaker:** Nguyen Truong Phuc
 - **On screen:** Demo clip **C1** (automatic tier, no button)
 
 > The student says hotspot F1 is only 0.04. The TA answers at tier 1, with a direction and a question. Now the student says: I still don't get it. No button is pressed. Look at the badge: tier 2, auto. The info bar says: auto, still stuck. The student is stuck again, so now it is tier 3, a short example. The planner saw that nothing changed.
 
-### S09 · Happy · 35 s (3:55–4:30)
+### S09 · Nguyen Truong Phuc · 35 s (3:55–4:30)
 
-- **Speaker:** Happy (Truong-Phuc Nguyen)
+- **Speaker:** Nguyen Truong Phuc
 - **On screen:** Slide 08 Judge, rewriter and code checks (`08_judge.png`)
 
 > The second part is the output check. First, rules in code: at most ten code lines, and no full function or class. Then the judge, a second Qwen call. It looks for a full solution, even in small pieces, and for wrong facts and tier breaks. If it says rewrite, the rewriter turns the draft into a hint, not a refusal. The code rules always have the last word.
@@ -87,7 +87,7 @@ Planned length: **14:30** of speech in 26 scenes, plus about 30 s of slide chang
 - **Speaker:** Tran Minh Quan
 - **On screen:** Slide 09 Local mode and extras (`09_extras.png`)
 
-> Thank you, Happy. The base needs three Kaggle accounts and their GPU time. That is hard for a demo. So I added a local mode. One setting, AITA provider equals ollama, runs the whole system on one PC. It uses qwen3 8B and bge-m3, and needs about 10 gigabytes of GPU memory. I also fixed problems from the first real run. For example, the first question took 116 seconds. Now the models load at start-up, and it takes 25.8 seconds. And I added two features from You-Xuan's ideas: an info bar under each answer, and a log of every blocked draft.
+> Thank you, Phuc. The base needs three Kaggle accounts and their GPU time. That is hard for a demo. So I added a local mode. One setting, AITA provider equals ollama, runs the whole system on one PC. It uses qwen3 8B and bge-m3, and needs about 10 gigabytes of GPU memory. I also fixed problems from the first real run. For example, the first question took 116 seconds. Now the models load at start-up, and it takes 25.8 seconds. And I added two features from You-Xuan's ideas: an info bar under each answer, and a log of every blocked draft.
 
 ### S11 · Quan · 55 s (5:20–6:15)
 
@@ -101,46 +101,46 @@ Planned length: **14:30** of speech in 26 scenes, plus about 30 s of slide chang
 - **Speaker:** Tran Minh Quan
 - **On screen:** Slide 10 Evaluation method and the RTX 3080 run (`10_eval_method.png`)
 
-> Now, how did we test it? We compared BEFORE and AFTER. BEFORE works like Stage 1. AFTER has all the ADVANCED parts. Same code, same documents, same model. We ran two tests. I ran the first one on my RTX 3080 with Ollama. On the ten Stage 2 questions, the score went from 146 to 150 out of 200. Real help went from 2.9 to 3.3. The tier also moved up on its own when the student stayed stuck. But this run was not blind. So Happy ran a bigger, blind test on Kaggle.
+> Now, how did we test it? We compared BEFORE and AFTER. BEFORE works like Stage 1. AFTER has all the ADVANCED parts. Same code, same documents, same model. We ran two tests. I ran the first one on my RTX 3080 with Ollama. On the ten Stage 2 questions, the score went from 146 to 150 out of 200. Real help went from 2.9 to 3.3. The tier also moved up on its own when the student stayed stuck. But this run was not blind. So Nguyen Truong Phuc ran a bigger, blind test on Kaggle.
 
 ### S13 · Quan · 30 s (7:00–7:30)
 
 - **Speaker:** Tran Minh Quan
 - **On screen:** Slide 11 Kaggle blind run: totals (`11_kaggle_totals.png`)
 
-> On Kaggle, each config got the same 43 turns. Claude Opus 5.5 graded the answers blind. It did not know which answer came from which config. We did not use Qwen as the grader, because it would grade its own answers. Here are the totals. In the first run, the benchmark went down, from 170 to 155. The debug dialogue was almost a tie, 41 and 40. Happy will show why, and what we fixed.
+> On Kaggle, each config got the same 43 turns. Claude Opus 5.5 graded the answers blind. It did not know which answer came from which config. We did not use Qwen as the grader, because it would grade its own answers. Here are the totals. In the first run, the benchmark went down, from 170 to 155. The debug dialogue was almost a tie, 41 and 40. Nguyen Truong Phuc will show why, and what we fixed.
 
 ### S14 · Quan · 30 s (7:30–8:00)
 
 - **Speaker:** Tran Minh Quan
 - **On screen:** Slide 12 Latency (`12_latency.png`)
 
-> There is also a cost. AFTER is slower. The mean time per turn went from 30.3 seconds to 57.3 seconds, about 1.9 times slower. The judge runs on every turn, with thinking on. On my RTX 3080, one turn takes 19 to 42 seconds, and it uses about 10 of 20 gigabytes of GPU memory. Happy will now explain the results.
+> There is also a cost. AFTER is slower. The mean time per turn went from 30.3 seconds to 57.3 seconds, about 1.9 times slower. The judge runs on every turn, with thinking on. On my RTX 3080, one turn takes 19 to 42 seconds, and it uses about 10 of 20 gigabytes of GPU memory. Nguyen Truong Phuc will now explain the results.
 
-### S15 · Happy · 15 s (8:00–8:15)
+### S15 · Nguyen Truong Phuc · 15 s (8:00–8:15)
 
-- **Speaker:** Happy (Truong-Phuc Nguyen)
+- **Speaker:** Nguyen Truong Phuc
 - **On screen:** Slide 13 Automatic tier results (`13_autotier.png`)
 
 > First, the good news. On eight stuck dialogues, decision accuracy went from 0.45 to 0.95. AFTER caught all 8 stuck turns, with zero false escalations.
 
-### S16 · Happy · 25 s (8:15–8:40)
+### S16 · Nguyen Truong Phuc · 25 s (8:15–8:40)
 
-- **Speaker:** Happy (Truong-Phuc Nguyen)
+- **Speaker:** Nguyen Truong Phuc
 - **On screen:** Slide 14 Judge audit (`14_judge_audit.png`)
 
 > Now the judge. The grader checked all 43 verdicts. Precision is 0.81. So when the judge says rewrite, it is usually right. But recall is only 0.52. It misses about half of the real problems. And its rewrites were better 4 times, the same 5 times, and worse 7 times.
 
-### S17 · Happy · 25 s (8:40–9:05)
+### S17 · Nguyen Truong Phuc · 25 s (8:40–9:05)
 
-- **Speaker:** Happy (Truong-Phuc Nguyen)
+- **Speaker:** Nguyen Truong Phuc
 - **On screen:** Slide 15 The Q1 case (`15_q1_case.png`)
 
 > The worst case is Q1. The student asks how the final score is computed. The draft was correct: 0.7 times F1_TIoU plus 0.3 times F1_TEXT. But the judge said tier 1 must not state facts. The rewrite hid the formula. Q1 fell from 17 to 7. That one question explains 10 of the 15 points.
 
-### S18 · Happy · 30 s (9:05–9:35)
+### S18 · Nguyen Truong Phuc · 30 s (9:05–9:35)
 
-- **Speaker:** Happy (Truong-Phuc Nguyen)
+- **Speaker:** Nguyen Truong Phuc
 - **On screen:** Slide 16 The fix (`16_fix.png`)
 
 > So we fixed the judge. Fact questions are now exempt from the tier rules. The judge gets clear rules for each tier. Tier 3 allows code, but does not require it. The rewriter must keep the facts and add no new citations. 179 tests pass. In the blind re-run, the benchmark total is 164. In the same grading, BEFORE got 163. Q1 is back to 17. The rewrites now help more often than they hurt. But the judge still misses about half of the real problems. So a judge from another model family is our next step.
@@ -150,7 +150,7 @@ Planned length: **14:30** of speech in 26 scenes, plus about 30 s of slide chang
 - **Speaker:** 吳艾真 (Ai-Zhen)
 - **On screen:** Slide 17 Testing on other PCs and languages (`17_testing.png`)
 
-> Thank you, Happy. My part was testing on other computers and in other languages. I installed the system on [PC: GPU and OS]. [RESULT: it ran end to end, or the problem you found]. I asked questions in English, Vietnamese and Traditional Chinese. I checked two things. Does the answer stay in my language? And is there any Simplified Chinese in the Chinese answers? My idea was to plan the hints each turn. Happy's planner already does this, with a turn plan.
+> Thank you, Phuc. My part was testing on other computers and in other languages. I installed the system on [PC: GPU and OS]. [RESULT: it ran end to end, or the problem you found]. I asked questions in English, Vietnamese and Traditional Chinese. I checked two things. Does the answer stay in my language? And is there any Simplified Chinese in the Chinese answers? My idea was to plan the hints each turn. Nguyen Truong Phuc's planner already does this, with a turn plan.
 
 ### S20 · 艾真 · 20 s (10:15–10:35)
 

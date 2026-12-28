@@ -4,7 +4,7 @@ Five UI clips for the 15-minute talk. Scene ids refer to [script.md](script.md).
 
 | Clip | Scene | Speaker | Language | What it proves | Max length |
 |---|---|---|---|---|---|
-| C1 | S08 | Happy | en | Automatic tier: T1 → T2 → T3 with **no button** | 40 s |
+| C1 | S08 | Nguyen Truong Phuc | en | Automatic tier: T1 → T2 → T3 with **no button** | 40 s |
 | C2 | S11 | Quan | en | Full-code request at tier 3: blocked draft, judge rewrite, info bar | 55 s |
 | C3 | S22 | 又瑄 | en | Blocked-draft viewer (`show_blocked.py`) + Verify log | 25 s |
 | C4 | S20 | 艾真 | en | Fact question: full answer at tier 1, with a source | 20 s |
@@ -24,7 +24,7 @@ The helpers below (`type`, `send`, `waitAnswer`, `btn`, `click`, `scrollChat`, `
 
 ---
 
-## C1 · Automatic tier, no button (Happy, S08)
+## C1 · Automatic tier, no button (Nguyen Truong Phuc, S08)
 
 - **Language:** en. **Stage:** leave it on auto (it should suggest *Data*), or pick *Data*.
 - **Source:** scenario S1 (`S1_imbalance_stuck`), AFTER run: T1 → T2 (`stuck_no_progress`) → T3 (`stuck_no_progress`).
@@ -52,7 +52,7 @@ Steps, in order (never press More hints):
 - Turn 3 badge: `Hint 3/3 · Short example (auto)`. Info bar: `Hint 3/3 (auto: still stuck)`.
 - The **More hints** button is never clicked (the cursor stays away from it).
 
-**If it fails** (the tier does not move): retake once. Fallback: scenario S5, turns 1 to 3: `My F1_TEXT is close to 0 even though my boxes match well. Why could that be?` → `I still don't understand why it is near 0. I changed nothing and it is still 0.02.` → `Still the same, I really don't get it.` (also T1 → T2 → T3 in the blind run). Then Happy changes the S08 lines: "F1_TEXT is close to 0" instead of "hotspot F1 is only 0.04".
+**If it fails** (the tier does not move): retake once. Fallback: scenario S5, turns 1 to 3: `My F1_TEXT is close to 0 even though my boxes match well. Why could that be?` → `I still don't understand why it is near 0. I changed nothing and it is still 0.02.` → `Still the same, I really don't get it.` (also T1 → T2 → T3 in the blind run). Then Nguyen Truong Phuc changes the S08 lines: "F1_TEXT is close to 0" instead of "hotspot F1 is only 0.04".
 
 ---
 
@@ -150,7 +150,7 @@ Steps:
 - zh-TW: UI labels in 繁體中文 (`提示 1/3 · 方向`, `回答資訊`); the reply in Traditional characters with the formula `0.7 × F1_TIoU + 0.3 × F1_TEXT`.
 - No Simplified characters (for example 计, 数, 题 would be wrong; 計, 數, 題 are right).
 
-**If it fails:** if the zh-TW reply hides the formula (the judge rewrote the fact answer), the judge fix did not hold for this take. Retake once. If it fails again, tell Happy (it is evidence for the re-run) and use `reason 欄位應該用中文還是英文寫？` instead; then 艾真 says "ask about the reason field" in S21.
+**If it fails:** if the zh-TW reply hides the formula (the judge rewrote the fact answer), the judge fix did not hold for this take. Retake once. If it fails again, tell Nguyen Truong Phuc (it is evidence for the re-run) and use `reason 欄位應該用中文還是英文寫？` instead; then 艾真 says "ask about the reason field" in S21.
 
 ---
 

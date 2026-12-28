@@ -1,10 +1,10 @@
 # Final Project Proposal: Extended AI TA (CE6102)
 
-**Team:** Happy (Truong Phuc) · Tran Minh Quan · 吳艾真 · 鄭又瑄 · 2026-12-28
+**Team:** Nguyen Truong Phuc · Tran Minh Quan · 吳艾真 · 鄭又瑄 · 2026-12-28
 
 ## 1. Base and why
 
-Base: **Happy's (Truong Phuc) AI TA** ([ntphuc149/CE6102_AITA](https://github.com/ntphuc149/CE6102_AITA)), with its git history.
+Base: **Nguyen Truong Phuc's AI TA** ([ntphuc149/CE6102_AITA](https://github.com/ntphuc149/CE6102_AITA)), with its git history.
 
 Why this base:
 - Best Stage 1 benchmark in the team: **171/200**, vs GPT-6 141 and Sonnet 5.5 135, same 10 questions. No full solutions (`eval/benchmark/GRADES.md`).
@@ -36,7 +36,7 @@ Why this base:
 
 | Member | Role |
 |---|---|
-| Happy (Truong Phuc) | Base AI TA: architecture, planner, judge/rewriter, React UI. Kaggle evaluation, judge fix, this proposal |
+| Nguyen Truong Phuc | Base AI TA: architecture, planner, judge/rewriter, React UI. Kaggle evaluation, judge fix, this proposal |
 | Tran Minh Quan | Ollama local mode, info bar, blocked-draft log, real-GPU testing and fixes, RTX 3080 evaluation |
 | 鄭又瑄 | README + system notes, UI polish, video editing. Idea: info bar and blocked-draft log |
 | 吳艾真 | Testing on other PCs and languages, team lead, eeClass submission. Idea: plan the hints each turn |

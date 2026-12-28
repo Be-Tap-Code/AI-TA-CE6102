@@ -1,4 +1,4 @@
-# Happy (Truong-Phuc Nguyen): your lines
+# Nguyen Truong Phuc: your lines
 
 **Role:** Base AI TA: architecture, planner, judge and rewriter, React UI. Kaggle blind evaluation and the judge fix.
 

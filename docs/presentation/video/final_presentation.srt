@@ -20,46 +20,46 @@ teaching assistant for AI CUP 2026.
 [Ai-Zhen] It does not give them the answer.
 
 6
-00:00:16,300 --> 00:00:18,861
+00:00:16,300 --> 00:00:18,810
 [Ai-Zhen] We are a team of four.
 
 7
-00:00:18,941 --> 00:00:21,863
+00:00:18,890 --> 00:00:21,754
 [Ai-Zhen] I am Ai-Zhen, the team lead.
 
 8
-00:00:21,943 --> 00:00:26,905
+00:00:21,834 --> 00:00:26,698
 [Ai-Zhen] I tested the system on other
 computers and in other languages.
 
 9
-00:00:26,985 --> 00:00:31,985
-[Ai-Zhen] Happy built the base AI TA:
-the planner, the judge and the web UI.
+00:00:26,778 --> 00:00:31,778
+[Ai-Zhen] Nguyen Truong Phuc built the base
+AI TA: the planner, the judge and the web UI.
 
 10
-00:00:32,268 --> 00:00:35,550
+00:00:32,724 --> 00:00:35,941
 [Ai-Zhen] He also ran the Kaggle evaluation.
 
 11
-00:00:35,630 --> 00:00:40,630
+00:00:36,021 --> 00:00:41,021
 [Ai-Zhen] Quan made the local mode with
 Ollama, the info bar and the blocked-draft log.
 
 12
-00:00:41,573 --> 00:00:44,434
+00:00:41,848 --> 00:00:44,653
 [Ai-Zhen] He tested it on a real GPU.
 
 13
-00:00:44,514 --> 00:00:48,576
+00:00:44,733 --> 00:00:48,715
 [Ai-Zhen] You-Xuan wrote the README and the system notes.
 
 14
-00:00:48,656 --> 00:00:52,418
+00:00:48,795 --> 00:00:52,482
 [Ai-Zhen] She polished the UI and edited this video.
 
 15
-00:00:52,498 --> 00:00:55,920
+00:00:52,562 --> 00:00:55,920
 [Ai-Zhen] Each of us presents our own part.
 
 16
@@ -97,225 +97,227 @@ learn, not do the work for them.
 [Ai-Zhen] And it checks every reply before the student sees it.
 
 24
-00:01:33,300 --> 00:01:37,419
+00:01:33,300 --> 00:01:37,208
 [Ai-Zhen] In Stage 1, each of us built an AI TA.
 
 25
-00:01:37,499 --> 00:01:41,128
+00:01:37,288 --> 00:01:40,732
 [Ai-Zhen] We had to pick one as our base.
 
 26
-00:01:41,208 --> 00:01:44,137
-[Ai-Zhen] We picked Happy's TA.
+00:01:40,812 --> 00:01:44,454
+[Ai-Zhen] We picked Nguyen Truong Phuc's TA.
 
 27
-00:01:44,217 --> 00:01:49,175
+00:01:44,534 --> 00:01:49,240
 [Ai-Zhen] On the Stage 1 benchmark it scored 171 out of 200.
 
 28
-00:01:49,255 --> 00:01:54,255
+00:01:49,320 --> 00:01:54,320
 [Ai-Zhen] GPT-6 scored 141 and Sonnet 5.5
 scored 135, on the same ten questions.
 
 29
-00:01:55,694 --> 00:02:00,694
+00:01:55,436 --> 00:02:00,436
 [Ai-Zhen] It already had the planner and the judge
 in code, 146 tests, and a log that shows any change.
 
 30
-00:02:03,741 --> 00:02:07,920
-[Ai-Zhen] Now Happy will explain how it works.
+00:02:03,080 --> 00:02:07,920
+[Ai-Zhen] Now Nguyen Truong Phuc will explain how it works.
 
 31
-00:02:09,300 --> 00:02:11,343
-[Happy] Thank you, Ai-Zhen.
+00:02:09,300 --> 00:02:11,548
+[Nguyen Truong Phuc] Thank you, Ai-Zhen.
 
 32
-00:02:11,423 --> 00:02:13,792
-[Happy] This is one student turn.
+00:02:11,628 --> 00:02:14,144
+[Nguyen Truong Phuc] This is one student turn.
 
 33
-00:02:13,872 --> 00:02:18,799
-[Happy] First, we search the AI CUP
-documents, with BM25, bge-m3 and a reranker.
+00:02:14,224 --> 00:02:18,844
+[Nguyen Truong Phuc] First, we search the AI
+CUP documents, with BM25, bge-m3 and a reranker.
 
 34
-00:02:18,879 --> 00:02:21,902
-[Happy] Next, the planner reads the dialogue.
+00:02:18,924 --> 00:02:21,978
+[Nguyen Truong Phuc] Next, the planner reads the dialogue.
 
 35
-00:02:21,982 --> 00:02:25,657
-[Happy] Then code decides the tier and builds the prompt.
+00:02:22,058 --> 00:02:25,649
+[Nguyen Truong Phuc] Then code decides
+the tier and builds the prompt.
 
 36
-00:02:25,737 --> 00:02:28,052
-[Happy] Qwen3-8B writes a draft.
+00:02:25,729 --> 00:02:28,200
+[Nguyen Truong Phuc] Qwen3-8B writes a draft.
 
 37
-00:02:28,132 --> 00:02:30,393
-[Happy] Rules in code check it.
+00:02:28,280 --> 00:02:30,707
+[Nguyen Truong Phuc] Rules in code check it.
 
 38
-00:02:30,473 --> 00:02:34,801
-[Happy] Then the judge reads it,
-and the rewriter fixes it if needed.
+00:02:30,787 --> 00:02:34,915
+[Nguyen Truong Phuc] Then the judge reads
+it, and the rewriter fixes it if needed.
 
 39
-00:02:34,881 --> 00:02:38,920
-[Happy] At the end, everything goes into a hash-chained log.
+00:02:34,995 --> 00:02:38,920
+[Nguyen Truong Phuc] At the end,
+everything goes into a hash-chained log.
 
 40
 00:02:40,300 --> 00:02:45,300
-[Happy] In Stage 1, the student pressed a button to
-get more help, and the check only counted code lines.
+[Nguyen Truong Phuc] In Stage 1, the student pressed a button
+to get more help, and the check only counted code lines.
 
 41
-00:02:48,379 --> 00:02:53,379
-[Happy] The ADVANCED parts are smarter
-tiers, and a check that reads the content.
+00:02:48,287 --> 00:02:53,287
+[Nguyen Truong Phuc] The ADVANCED parts are
+smarter tiers, and a check that reads the content.
 
 42
-00:02:56,300 --> 00:02:58,838
-[Happy] The first part is the planner.
+00:02:56,300 --> 00:02:58,801
+[Nguyen Truong Phuc] The first part is the planner.
 
 43
-00:02:58,918 --> 00:03:01,298
-[Happy] It is one short model call.
+00:02:58,881 --> 00:03:01,259
+[Nguyen Truong Phuc] It is one short model call.
 
 44
-00:03:01,378 --> 00:03:03,758
-[Happy] It answers three questions.
+00:03:01,339 --> 00:03:03,717
+[Nguyen Truong Phuc] It answers three questions.
 
 45
-00:03:03,838 --> 00:03:05,905
-[Happy] Is the student stuck?
+00:03:03,797 --> 00:03:05,930
+[Nguyen Truong Phuc] Is the student stuck?
 
 46
-00:03:05,985 --> 00:03:08,156
-[Happy] Did they make progress?
+00:03:06,010 --> 00:03:08,224
+[Nguyen Truong Phuc] Did they make progress?
 
 47
-00:03:08,236 --> 00:03:10,407
-[Happy] Is it the same problem?
+00:03:08,304 --> 00:03:10,518
+[Nguyen Truong Phuc] Is it the same problem?
 
 48
-00:03:10,487 --> 00:03:13,286
-[Happy] Then a rule in code moves the tier.
+00:03:10,598 --> 00:03:13,304
+[Nguyen Truong Phuc] Then a rule in code moves the tier.
 
 49
-00:03:13,366 --> 00:03:16,218
-[Happy] Stuck with no progress: one tier up.
+00:03:13,384 --> 00:03:16,131
+[Nguyen Truong Phuc] Stuck with no progress: one tier up.
 
 50
-00:03:16,298 --> 00:03:18,835
-[Happy] A new problem: back to tier 1.
+00:03:16,211 --> 00:03:18,712
+[Nguyen Truong Phuc] A new problem: back to tier 1.
 
 51
-00:03:18,915 --> 00:03:20,920
-[Happy] Let me show you.
+00:03:18,792 --> 00:03:20,920
+[Nguyen Truong Phuc] Let me show you.
 
 52
 00:03:22,400 --> 00:03:27,400
-[Happy] The student says hotspot F1 is only 0.04.
+[Nguyen Truong Phuc] The student says hotspot F1 is only 0.04.
 
 53
 00:03:31,714 --> 00:03:36,714
-[Happy] The TA answers at tier 1,
-with a direction and a question.
+[Nguyen Truong Phuc] The TA answers at
+tier 1, with a direction and a question.
 
 54
 00:03:38,088 --> 00:03:41,508
-[Happy] Now the student says: I still don't get it.
+[Nguyen Truong Phuc] Now the student says: I still don't get it.
 
 55
 00:03:41,588 --> 00:03:45,808
-[Happy] No button is pressed.
+[Nguyen Truong Phuc] No button is pressed.
 
 56
 00:03:45,888 --> 00:03:50,608
-[Happy] Look at the badge: tier 2, auto.
+[Nguyen Truong Phuc] Look at the badge: tier 2, auto.
 
 57
 00:03:50,688 --> 00:03:55,688
-[Happy] The info bar says: auto, still stuck.
+[Nguyen Truong Phuc] The info bar says: auto, still stuck.
 
 58
 00:03:59,829 --> 00:04:04,210
-[Happy] The student is stuck again,
-so now it is tier 3, a short example.
+[Nguyen Truong Phuc] The student is stuck
+again, so now it is tier 3, a short example.
 
 59
 00:04:04,290 --> 00:04:05,910
-[Happy] The planner saw that nothing changed.
+[Nguyen Truong Phuc] The planner saw that nothing changed.
 
 60
-00:04:07,290 --> 00:04:11,303
-[Happy] The second part is the output check.
+00:04:07,290 --> 00:04:11,538
+[Nguyen Truong Phuc] The second part is the output check.
 
 61
-00:04:11,383 --> 00:04:16,383
-[Happy] First, rules in code: at most ten
-code lines, and no full function or class.
+00:04:11,618 --> 00:04:16,618
+[Nguyen Truong Phuc] First, rules in code: at most
+ten code lines, and no full function or class.
 
 62
-00:04:18,400 --> 00:04:22,340
-[Happy] Then the judge, a second Qwen call.
+00:04:18,455 --> 00:04:22,641
+[Nguyen Truong Phuc] Then the judge, a second Qwen call.
 
 63
-00:04:22,420 --> 00:04:27,420
-[Happy] It looks for a full solution, even in
-small pieces, and for wrong facts and tier breaks.
+00:04:22,721 --> 00:04:27,721
+[Nguyen Truong Phuc] It looks for a full solution, even
+in small pieces, and for wrong facts and tier breaks.
 
 64
-00:04:30,314 --> 00:04:35,314
-[Happy] If it says rewrite, the rewriter
-turns the draft into a hint, not a refusal.
+00:04:30,311 --> 00:04:35,311
+[Nguyen Truong Phuc] If it says rewrite, the
+rewriter turns the draft into a hint, not a refusal.
 
 65
-00:04:37,331 --> 00:04:41,910
-[Happy] The code rules always have the last word.
+00:04:37,148 --> 00:04:41,910
+[Nguyen Truong Phuc] The code rules always have the last word.
 
 66
-00:04:43,290 --> 00:04:45,675
-[Quan] Thank you, Happy.
+00:04:43,290 --> 00:04:45,610
+[Quan] Thank you, Phuc.
 
 67
-00:04:45,755 --> 00:04:50,755
+00:04:45,690 --> 00:04:50,690
 [Quan] The base needs three Kaggle accounts and their GPU time.
 
 68
-00:04:50,890 --> 00:04:53,754
+00:04:50,832 --> 00:04:53,700
 [Quan] That is hard for a demo.
 
 69
-00:04:53,834 --> 00:04:56,698
+00:04:53,780 --> 00:04:56,648
 [Quan] So I added a local mode.
 
 70
-00:04:56,778 --> 00:05:01,778
+00:04:56,728 --> 00:05:01,728
 [Quan] One setting, AITA provider equals
 ollama, runs the whole system on one PC.
 
 71
-00:05:03,145 --> 00:05:08,145
+00:05:03,104 --> 00:05:08,104
 [Quan] It uses qwen3 8B and bge-m3, and
 needs about 10 gigabytes of GPU memory.
 
 72
-00:05:09,375 --> 00:05:13,745
+00:05:09,343 --> 00:05:13,719
 [Quan] I also fixed problems from the first real run.
 
 73
-00:05:13,825 --> 00:05:18,401
+00:05:13,799 --> 00:05:18,381
 [Quan] For example, the first question took 116 seconds.
 
 74
-00:05:18,481 --> 00:05:23,481
+00:05:18,461 --> 00:05:23,461
 [Quan] Now the models load at
 start-up, and it takes 25.8 seconds.
 
 75
-00:05:23,821 --> 00:05:28,821
+00:05:23,809 --> 00:05:28,809
 [Quan] And I added two features from You-Xuan's ideas: an
 info bar under each answer, and a log of every blocked draft.
 
@@ -360,279 +362,289 @@ the model, and the sources with their scores.
 [Quan] So the student and the teacher can see every check.
 
 85
-00:06:30,290 --> 00:06:33,024
+00:06:30,290 --> 00:06:32,971
 [Quan] Now, how did we test it?
 
 86
-00:06:33,104 --> 00:06:36,165
+00:06:33,051 --> 00:06:36,053
 [Quan] We compared BEFORE and AFTER.
 
 87
-00:06:36,245 --> 00:06:39,110
+00:06:36,133 --> 00:06:38,943
 [Quan] BEFORE works like Stage 1.
 
 88
-00:06:39,190 --> 00:06:42,513
+00:06:39,023 --> 00:06:42,282
 [Quan] AFTER has all the ADVANCED parts.
 
 89
-00:06:42,593 --> 00:06:46,243
+00:06:42,362 --> 00:06:45,942
 [Quan] Same code, same documents, same model.
 
 90
-00:06:46,323 --> 00:06:48,599
+00:06:46,022 --> 00:06:48,254
 [Quan] We ran two tests.
 
 91
-00:06:48,679 --> 00:06:52,918
+00:06:48,334 --> 00:06:52,492
 [Quan] I ran the first one on my RTX 3080 with Ollama.
 
 92
-00:06:52,998 --> 00:06:57,998
+00:06:52,572 --> 00:06:57,572
 [Quan] On the ten Stage 2 questions, the
 score went from 146 to 150 out of 200.
 
 93
-00:06:58,953 --> 00:07:02,145
+00:06:58,416 --> 00:07:01,546
 [Quan] Real help went from 2.9 to 3.3.
 
 94
-00:07:02,225 --> 00:07:07,225
+00:07:01,626 --> 00:07:06,626
 [Quan] The tier also moved up on its
 own when the student stayed stuck.
 
 95
-00:07:07,657 --> 00:07:10,587
+00:07:06,956 --> 00:07:09,830
 [Quan] But this run was not blind.
 
 96
-00:07:10,667 --> 00:07:14,910
-[Quan] So Happy ran a bigger, blind test on Kaggle.
+00:07:09,910 --> 00:07:14,910
+[Quan] So Nguyen Truong Phuc ran a bigger, blind test on Kaggle.
 
 97
-00:07:16,290 --> 00:07:19,779
+00:07:16,290 --> 00:07:19,693
 [Quan] On Kaggle, each config got the same 43 turns.
 
 98
-00:07:19,859 --> 00:07:23,125
+00:07:19,773 --> 00:07:22,959
 [Quan] Claude Opus 5.5 graded the answers blind.
 
 99
-00:07:23,205 --> 00:07:27,084
+00:07:23,039 --> 00:07:26,823
 [Quan] It did not know which answer came from which config.
 
 100
-00:07:27,164 --> 00:07:32,164
+00:07:26,903 --> 00:07:31,885
 [Quan] We did not use Qwen as the grader,
 because it would grade its own answers.
 
 101
-00:07:32,350 --> 00:07:34,445
+00:07:31,965 --> 00:07:34,008
 [Quan] Here are the totals.
 
 102
-00:07:34,525 --> 00:07:38,795
+00:07:34,088 --> 00:07:38,253
 [Quan] In the first run, the
 benchmark went down, from 170 to 155.
 
 103
-00:07:38,875 --> 00:07:42,476
+00:07:38,333 --> 00:07:41,846
 [Quan] The debug dialogue was almost a tie, 41 and 40.
 
 104
-00:07:42,556 --> 00:07:45,910
-[Quan] Happy will show why, and what we fixed.
+00:07:41,926 --> 00:07:45,910
+[Quan] Nguyen Truong Phuc will show why, and what we fixed.
 
 105
-00:07:47,290 --> 00:07:50,026
+00:07:47,290 --> 00:07:49,941
 [Quan] There is also a cost.
 
 106
-00:07:50,106 --> 00:07:52,490
+00:07:50,021 --> 00:07:52,332
 [Quan] AFTER is slower.
 
 107
-00:07:52,570 --> 00:07:57,570
+00:07:52,412 --> 00:07:57,412
 [Quan] The mean time per turn went from 30.3
 seconds to 57.3 seconds, about 1.9 times slower.
 
 108
-00:07:59,963 --> 00:08:04,530
+00:07:59,582 --> 00:08:04,009
 [Quan] The judge runs on every turn, with thinking on.
 
 109
-00:08:04,610 --> 00:08:09,610
+00:08:04,089 --> 00:08:09,089
 [Quan] On my RTX 3080, one turn takes 19 to 42 seconds,
 and it uses about 10 of 20 gigabytes of GPU memory.
 
 110
-00:08:12,988 --> 00:08:16,910
-[Quan] Happy will now explain the results.
+00:08:12,215 --> 00:08:16,910
+[Quan] Nguyen Truong Phuc will now explain the results.
 
 111
-00:08:18,290 --> 00:08:21,068
-[Happy] First, the good news.
+00:08:18,290 --> 00:08:21,380
+[Nguyen Truong Phuc] First, the good news.
 
 112
-00:08:21,148 --> 00:08:26,148
-[Happy] On eight stuck dialogues,
+00:08:21,460 --> 00:08:26,460
+[Nguyen Truong Phuc] On eight stuck dialogues,
 decision accuracy went from 0.45 to 0.95.
 
 113
-00:08:27,213 --> 00:08:32,213
-[Happy] AFTER caught all 8 stuck
-turns, with zero false escalations.
+00:08:27,330 --> 00:08:32,330
+[Nguyen Truong Phuc] AFTER caught all 8
+stuck turns, with zero false escalations.
 
 114
-00:08:34,290 --> 00:08:36,298
-[Happy] Now the judge.
+00:08:34,290 --> 00:08:36,560
+[Nguyen Truong Phuc] Now the judge.
 
 115
-00:08:36,378 --> 00:08:39,675
-[Happy] The grader checked all 43 verdicts.
+00:08:36,640 --> 00:08:39,960
+[Nguyen Truong Phuc] The grader checked all 43 verdicts.
 
 116
-00:08:39,755 --> 00:08:42,008
-[Happy] Precision is 0.81.
+00:08:40,040 --> 00:08:42,510
+[Nguyen Truong Phuc] Precision is 0.81.
 
 117
-00:08:42,088 --> 00:08:46,429
-[Happy] So when the judge says rewrite, it is usually right.
+00:08:42,590 --> 00:08:46,760
+[Nguyen Truong Phuc] So when the judge
+says rewrite, it is usually right.
 
 118
-00:08:46,509 --> 00:08:49,131
-[Happy] But recall is only 0.52.
+00:08:46,840 --> 00:08:49,610
+[Nguyen Truong Phuc] But recall is only 0.52.
 
 119
-00:08:49,211 --> 00:08:52,938
-[Happy] It misses about half of the real problems.
+00:08:49,690 --> 00:08:53,360
+[Nguyen Truong Phuc] It misses about half of the real problems.
 
 120
-00:08:53,018 --> 00:08:58,018
-[Happy] And its rewrites were better 4
-times, the same 5 times, and worse 7 times.
+00:08:53,440 --> 00:08:58,440
+[Nguyen Truong Phuc] And its rewrites were better
+4 times, the same 5 times, and worse 7 times.
 
 121
-00:09:00,290 --> 00:09:02,619
-[Happy] The worst case is Q1.
+00:09:00,290 --> 00:09:02,814
+[Nguyen Truong Phuc] The worst case is Q1.
 
 122
-00:09:02,699 --> 00:09:06,673
-[Happy] The student asks how the final score is computed.
+00:09:02,894 --> 00:09:06,769
+[Nguyen Truong Phuc] The student
+asks how the final score is computed.
 
 123
-00:09:06,753 --> 00:09:11,608
-[Happy] The draft was correct: 0.7
-times F1_TIoU plus 0.3 times F1_TEXT.
+00:09:06,849 --> 00:09:11,447
+[Nguyen Truong Phuc] The draft was correct:
+0.7 times F1_TIoU plus 0.3 times F1_TEXT.
 
 124
-00:09:11,688 --> 00:09:15,545
-[Happy] But the judge said tier 1 must not state facts.
+00:09:11,527 --> 00:09:15,305
+[Nguyen Truong Phuc] But the judge
+said tier 1 must not state facts.
 
 125
-00:09:15,625 --> 00:09:18,365
-[Happy] The rewrite hid the formula.
+00:09:15,385 --> 00:09:18,247
+[Nguyen Truong Phuc] The rewrite hid the formula.
 
 126
-00:09:18,445 --> 00:09:20,774
-[Happy] Q1 fell from 17 to 7.
+00:09:18,327 --> 00:09:20,852
+[Nguyen Truong Phuc] Q1 fell from 17 to 7.
 
 127
-00:09:20,854 --> 00:09:24,910
-[Happy] That one question explains 10 of the 15 points.
+00:09:20,932 --> 00:09:24,910
+[Nguyen Truong Phuc] That one
+question explains 10 of the 15 points.
 
 128
-00:09:26,290 --> 00:09:27,903
-[Happy] So we fixed the judge.
+00:09:26,290 --> 00:09:28,037
+[Nguyen Truong Phuc] So we fixed the judge.
 
 129
-00:09:27,983 --> 00:09:30,724
-[Happy] Fact questions are now exempt from the tier rules.
+00:09:28,117 --> 00:09:30,794
+[Nguyen Truong Phuc] Fact questions
+are now exempt from the tier rules.
 
 130
-00:09:30,804 --> 00:09:33,182
-[Happy] The judge gets clear rules for each tier.
+00:09:30,874 --> 00:09:33,253
+[Nguyen Truong Phuc] The judge gets clear rules for each tier.
 
 131
-00:09:33,262 --> 00:09:35,761
-[Happy] Tier 3 allows code, but does not require it.
+00:09:33,333 --> 00:09:35,811
+[Nguyen Truong Phuc] Tier 3 allows
+code, but does not require it.
 
 132
-00:09:35,841 --> 00:09:38,905
-[Happy] The rewriter must keep the
-facts and add no new citations.
+00:09:35,891 --> 00:09:38,834
+[Nguyen Truong Phuc] The rewriter must
+keep the facts and add no new citations.
 
 133
-00:09:38,985 --> 00:09:40,315
-[Happy] 179 tests pass.
+00:09:38,914 --> 00:09:40,428
+[Nguyen Truong Phuc] 179 tests pass.
 
 134
-00:09:40,395 --> 00:09:43,056
-[Happy] In the blind re-run, the benchmark total is 164.
+00:09:40,508 --> 00:09:43,119
+[Nguyen Truong Phuc] In the blind
+re-run, the benchmark total is 164.
 
 135
-00:09:43,136 --> 00:09:45,312
-[Happy] In the same grading, BEFORE got 163.
+00:09:43,199 --> 00:09:45,412
+[Nguyen Truong Phuc] In the same grading, BEFORE got 163.
 
 136
-00:09:45,392 --> 00:09:46,804
-[Happy] Q1 is back to 17.
+00:09:45,492 --> 00:09:47,073
+[Nguyen Truong Phuc] Q1 is back to 17.
 
 137
-00:09:46,884 --> 00:09:49,544
-[Happy] The rewrites now help more often than they hurt.
+00:09:47,153 --> 00:09:49,763
+[Nguyen Truong Phuc] The rewrites
+now help more often than they hurt.
 
 138
-00:09:49,624 --> 00:09:52,728
-[Happy] But the judge still misses
-about half of the real problems.
+00:09:49,843 --> 00:09:52,820
+[Nguyen Truong Phuc] But the judge still
+misses about half of the real problems.
 
 139
-00:09:52,808 --> 00:09:55,910
-[Happy] So a judge from another model family is our next step.
+00:09:52,900 --> 00:09:55,910
+[Nguyen Truong Phuc] So a judge from
+another model family is our next step.
 
 140
-00:09:57,290 --> 00:09:59,513
-[Ai-Zhen] Thank you, Happy.
+00:09:57,290 --> 00:09:59,414
+[Ai-Zhen] Thank you, Phuc.
 
 141
-00:09:59,593 --> 00:10:04,472
+00:09:59,494 --> 00:10:04,286
 [Ai-Zhen] My part was testing on other
 computers and in other languages.
 
 142
-00:10:04,552 --> 00:10:08,310
+00:10:04,366 --> 00:10:08,057
 [Ai-Zhen] I installed the system on [PC: GPU and OS].
 
 143
-00:10:08,390 --> 00:10:12,797
+00:10:08,137 --> 00:10:12,465
 [Ai-Zhen] [RESULT: it ran end to end, or the problem you found].
 
 144
-00:10:12,877 --> 00:10:17,877
+00:10:12,545 --> 00:10:17,511
 [Ai-Zhen] I asked questions in English,
 Vietnamese and Traditional Chinese.
 
 145
-00:10:18,014 --> 00:10:20,473
+00:10:17,591 --> 00:10:20,005
 [Ai-Zhen] I checked two things.
 
 146
-00:10:20,553 --> 00:10:23,898
+00:10:20,085 --> 00:10:23,369
 [Ai-Zhen] Does the answer stay in my language?
 
 147
-00:10:23,978 --> 00:10:28,680
+00:10:23,449 --> 00:10:28,068
 [Ai-Zhen] And is there any Simplified
 Chinese in the Chinese answers?
 
 148
-00:10:28,760 --> 00:10:32,341
+00:10:28,148 --> 00:10:31,664
 [Ai-Zhen] My idea was to plan the hints each turn.
 
 149
-00:10:32,421 --> 00:10:36,910
-[Ai-Zhen] Happy's planner already does this, with a turn plan.
+00:10:31,744 --> 00:10:36,744
+[Ai-Zhen] Nguyen Truong Phuc's planner
+already does this, with a turn plan.
 
 150
 00:10:38,390 --> 00:10:43,390

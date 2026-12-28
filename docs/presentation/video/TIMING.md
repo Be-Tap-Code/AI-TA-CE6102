@@ -14,20 +14,20 @@ Each scene starts at **Start**. Speak during the scene's script duration; the la
 | 2 | S02 | 艾真 (Ai-Zhen) | 0:16.0 | 0:57.0 | 40 s | Slide 02 Team and roles (02_team.png) |
 | 3 | S03 | 艾真 (Ai-Zhen) | 0:57.0 | 1:33.0 | 35 s | Slide 03 Goal (03_goal.png) |
 | 4 | S04 | 艾真 (Ai-Zhen) | 1:33.0 | 2:09.0 | 35 s | Slide 04 Base choice (04_base.png) |
-| 5 | S05 | Happy | 2:09.0 | 2:40.0 | 30 s | Slide 05 Architecture (05_architecture.png) |
-| 6 | S06 | Happy | 2:40.0 | 2:56.0 | 15 s | Slide 06 BASIC vs ADVANCED (06_basic_advanced.png) |
-| 7 | S07 | Happy | 2:56.0 | 3:22.0 | 25 s | Slide 07 Planner and automatic tiers (07_planner.png) |
-| 8 | S08 | Happy | 3:22.0 | 4:07.0 | 40 s | Demo clip C1 (automatic tier, no button) |
-| 9 | S09 | Happy | 4:07.0 | 4:43.0 | 35 s | Slide 08 Judge, rewriter and code checks (08_judge.png) |
+| 5 | S05 | Nguyen Truong Phuc | 2:09.0 | 2:40.0 | 30 s | Slide 05 Architecture (05_architecture.png) |
+| 6 | S06 | Nguyen Truong Phuc | 2:40.0 | 2:56.0 | 15 s | Slide 06 BASIC vs ADVANCED (06_basic_advanced.png) |
+| 7 | S07 | Nguyen Truong Phuc | 2:56.0 | 3:22.0 | 25 s | Slide 07 Planner and automatic tiers (07_planner.png) |
+| 8 | S08 | Nguyen Truong Phuc | 3:22.0 | 4:07.0 | 40 s | Demo clip C1 (automatic tier, no button) |
+| 9 | S09 | Nguyen Truong Phuc | 4:07.0 | 4:43.0 | 35 s | Slide 08 Judge, rewriter and code checks (08_judge.png) |
 | 10 | S10 | Quan | 4:43.0 | 5:34.0 | 50 s | Slide 09 Local mode and extras (09_extras.png) |
 | 11 | S11 | Quan | 5:34.0 | 6:30.0 | 55 s | Demo clip C2 (full-code request at tier 3: judge rewrite, info bar) |
 | 12 | S12 | Quan | 6:30.0 | 7:16.0 | 45 s | Slide 10 Evaluation method and the RTX 3080 run (10_eval_method.png) |
 | 13 | S13 | Quan | 7:16.0 | 7:47.0 | 30 s | Slide 11 Kaggle blind run: totals (11_kaggle_totals.png) |
 | 14 | S14 | Quan | 7:47.0 | 8:18.0 | 30 s | Slide 12 Latency (12_latency.png) |
-| 15 | S15 | Happy | 8:18.0 | 8:34.0 | 15 s | Slide 13 Automatic tier results (13_autotier.png) |
-| 16 | S16 | Happy | 8:34.0 | 9:00.0 | 25 s | Slide 14 Judge audit (14_judge_audit.png) |
-| 17 | S17 | Happy | 9:00.0 | 9:26.0 | 25 s | Slide 15 The Q1 case (15_q1_case.png) |
-| 18 | S18 | Happy | 9:26.0 | 9:57.0 | 30 s | Slide 16 The fix (16_fix.png) |
+| 15 | S15 | Nguyen Truong Phuc | 8:18.0 | 8:34.0 | 15 s | Slide 13 Automatic tier results (13_autotier.png) |
+| 16 | S16 | Nguyen Truong Phuc | 8:34.0 | 9:00.0 | 25 s | Slide 14 Judge audit (14_judge_audit.png) |
+| 17 | S17 | Nguyen Truong Phuc | 9:00.0 | 9:26.0 | 25 s | Slide 15 The Q1 case (15_q1_case.png) |
+| 18 | S18 | Nguyen Truong Phuc | 9:26.0 | 9:57.0 | 30 s | Slide 16 The fix (16_fix.png) |
 | 19 | S19 | 艾真 (Ai-Zhen) | 9:57.0 | 10:38.0 | 40 s | Slide 17 Testing on other PCs and languages (17_testing.png) |
 | 20 | S20 | 艾真 (Ai-Zhen) | 10:38.0 | 10:59.0 | 20 s | Demo clip C4 (fact question, English) |
 | 21 | S21 | 艾真 (Ai-Zhen) | 10:59.0 | 11:30.0 | 30 s | Demo clip C5 (Vietnamese, then Traditional Chinese) |
@@ -37,7 +37,7 @@ Each scene starts at **Start**. Speak during the scene's script duration; the la
 | 25 | S25 | 又瑄 (You-Xuan) | 13:43.0 | 14:39.0 | 55 s | Slide 20 Lessons and future work (20_lessons_future.png) |
 | 26 | S26 | 又瑄 (You-Xuan) | 14:39.0 | 15:00.0 | 20 s | Slide 21 Thank you (21_thanks.png) |
 
-Speech per speaker: Ai-Zhen 3:35, Happy 4:00, Quan 3:30, You-Xuan 3:25.
+Speech per speaker: Ai-Zhen 3:35, Nguyen Truong Phuc 4:00, Quan 3:30, You-Xuan 3:25.
 
 ## Notes for the speakers (what the recorded clips show)
 
