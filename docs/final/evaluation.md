@@ -11,6 +11,7 @@ This page compares the old AI TA (BEFORE) with the extended AI TA (AFTER). Both 
 - **The blind benchmark got worse: BEFORE 170, AFTER 155** (out of 200). Most of the gap is one question. On Q1 the judge turned a correct fact answer into a question (17 vs 7).
 - **The code-debug dialogue is a tie: BEFORE 41, AFTER 40** (out of 50). AFTER is better on student thinking (9 vs 5). It is worse on tier fit (6 vs 8).
 - **AFTER is slower.** Mean time per turn went from 30.3 s to 57.3 s, because the judge (and often the rewriter) adds model calls.
+- **After the judge fix (section 5), the benchmark recovered: AFTER + fix 164, BEFORE 163** in the same blind grading. Q1 is back to 17. Rewrites now help more often than they hurt (better 6, worse 4 of 13). The judge still misses about half of the real problems (precision 0.69, recall 0.43).
 
 ## 2. Method
 
@@ -273,15 +274,35 @@ We fixed the judge's tier rules after this run (`backend/app/tutor/critic.py`, `
 | Judge thinks tier 3 requires code; misses tier-1 named fixes | The judge gets precise T1/T2/T3 rules. T1: point to one thing and ask, no named fix. T2: one technique, ≤ 3 code lines. T3: at most 10 lines; code is allowed, not required. |
 | Rewrites remove facts and add wrong citations | The rewriter must keep the facts of the draft and must not add new citations. |
 
-To confirm the fix, the AFTER benchmark should be re-run with the same 10 questions and graded blind in the same way.
+To check the fix, we re-ran AFTER on the same 43 inputs on Kaggle (`eval/final/runs/fixed/`). A new blind grading compared it with the same BEFORE answers. The judge audit was done again by an external grader.
 
-| | BEFORE | AFTER (this run) | AFTER with the judge fix |
+| | BEFORE | AFTER (first run) | AFTER with the judge fix |
 |---|---|---|---|
-| Benchmark total (max 200) | 170 | 155 | [PENDING RE-RUN] |
-| Q1 | 17 | 7 | [PENDING RE-RUN] |
-| Judge precision / recall | n/a | 0.81 / 0.52 | [PENDING RE-RUN] |
+| Benchmark total (max 200) | 170 (first grading) / 163 (second grading) | 155 | **164** |
+| Q1 (max 20) | 17 | 7 | **17** |
+| Questions won / tied / lost vs BEFORE | | 2 / 2 / 6 | **3 / 5 / 2** |
+| Debug dialogue (max 50) | 41 / 40 | 40 | **41** |
+| Judge precision / recall | n/a | 0.81 / 0.52 | 0.69 / 0.43 |
+| Judge false-alarm rate | n/a | 3/18 = 0.17 | 4/22 = 0.18 |
+| Rewrites better / same / worse | n/a | 4 / 5 / 7 (of 16) | **6 / 3 / 4** (of 13) |
+| Fact answers harmed by a rewrite | n/a | 2 (Q1, deadline) | 1 |
+| Automatic tier decision accuracy | 0.45 | 0.95 | 0.95 |
+| Mean time per turn | 30.3 s | 57.3 s | 76.3 s |
 
-We do not report any result for the fix until the re-run is done and graded.
+Sources: `eval/final/runs/fixed/blind_scores.md`, `critic_scores.md`, `stuck_scores.md`, `summary.md`.
+
+What the fix changed:
+- **Fact answers are safe again.** Q1 keeps the score formula and the F1_TEXT steps (17/20). No fact answer was sent to a rewrite for a tier reason.
+- **Rewrites help more.** 6 of 13 rewrites made the reply better, against 4 of 16 before. 4 made it worse, against 7.
+- **One fact answer was still harmed.** The judge called "bert-base-chinese, layer 8" ungrounded, but the official kit states it. The rewrite removed it.
+
+What the fix did not change:
+- **The judge still misses wrong technical claims.** Examples: "bert-base-chinese is trained on Traditional Chinese", a wrong count of training frames, and "remove model.train()" instead of adding `model.eval()`.
+- **It does not enforce the tier rules on its own.** It passed tier-1 drafts that name the fix and tier-2 drafts with three techniques. Precision and recall went down a little (0.81/0.52 to 0.69/0.43). With 13 to 25 items, this change is within noise.
+
+**Grader noise.** The same BEFORE answers were graded twice, blind, in two sittings: 170 and 163. So a difference of about 7 points on the benchmark is not reliable. The Q1 change (7 to 17) is much larger than this noise.
+
+**Next step.** A judge from another model family, so it does not share the tutor's blind spots. Fixed rule lists from the evaluation kit for submission facts, checked in code.
 
 **A second run agrees.** Quan ran a similar BASIC vs ADVANCED test on an RTX 3080 with Ollama (`docs/EVALUATION.md`, not blind). It found the same main problem: the judge rewrote the correct Q1 fact answer into a vague hint. It also saw the automatic tier move up when the student stayed stuck.
 

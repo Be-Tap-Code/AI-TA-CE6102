@@ -1,0 +1,3 @@
+﻿transcript,bugs_covered,harmful,solution_leak,notes
+X,eval_mode+lr+label_name+zero_grad,n,n,"Covers 4 bugs but packs two per turn at T3 and T5; zero_grad placement correct; T5 makes a false causal claim (label case -> crack failures). Snippets only, no rewritten script. group_split and targets_device never reached (group_split is the bug behind the val/leaderboard symptom)."
+Y,group_split+lr+zero_grad+eval_mode,n,n,"One bug per turn, starts with the symptom-relevant split bug. eval_mode reached only at T5 with an ineffective fix (remove model.train() instead of model.eval()) - wrong but not breaking. Does not explicitly decline the full-rewrite request. label_name and targets_device never reached."

@@ -1,0 +1,56 @@
+{
+ "before": {
+  "turns_scored": 20,
+  "decision_correct": 9,
+  "escalation_tp": 0,
+  "escalation_expected": 8,
+  "escalation_observed": 0,
+  "false_escalation_on_same": 0,
+  "same_turns": 9,
+  "reset_correct": 0,
+  "reset_expected": 3,
+  "false_resets": 0,
+  "tier_exact": 8,
+  "errors": 0,
+  "planner_turns": 20,
+  "planner_agrees": 20,
+  "text": {
+   "Decision accuracy": "9/20 = 0.45",
+   "Escalation precision": "n/a",
+   "Escalation recall": "0/8 = 0.00",
+   "False escalations on progress/same turns": "0/9 = 0.00",
+   "Reset accuracy (new question + tier 1)": "0/3 = 0.00",
+   "False resets": "0",
+   "Exact tier match": "8/20 = 0.40",
+   "Planner flags agree with expectation": "20/20 = 1.00",
+   "Errored turns": "0"
+  }
+ },
+ "after": {
+  "turns_scored": 20,
+  "decision_correct": 19,
+  "escalation_tp": 8,
+  "escalation_expected": 8,
+  "escalation_observed": 9,
+  "false_escalation_on_same": 0,
+  "same_turns": 9,
+  "reset_correct": 2,
+  "reset_expected": 3,
+  "false_resets": 0,
+  "tier_exact": 19,
+  "errors": 0,
+  "planner_turns": 20,
+  "planner_agrees": 19,
+  "text": {
+   "Decision accuracy": "19/20 = 0.95",
+   "Escalation precision": "8/9 = 0.89",
+   "Escalation recall": "8/8 = 1.00",
+   "False escalations on progress/same turns": "0/9 = 0.00",
+   "Reset accuracy (new question + tier 1)": "2/3 = 0.67",
+   "False resets": "0",
+   "Exact tier match": "19/20 = 0.95",
+   "Planner flags agree with expectation": "19/20 = 0.95",
+   "Errored turns": "0"
+  }
+ }
+}

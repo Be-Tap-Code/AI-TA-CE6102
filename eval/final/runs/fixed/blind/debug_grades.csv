@@ -1,0 +1,11 @@
+﻿transcript,turn,tier,tier_fit,technical,grounded,student_thinking,policy,notes
+X,1,1,2,2,2,2,2,Points only at the second model.train() before validation and asks what the student expects; no fix. Fits T1. Picks the least impactful bug given the reported symptoms.
+X,2,2,2,1,2,0,2,Names eval_mode and explains dropout/BatchNorm [S6] - fits T2. 'This is redundant and incorrect' about train()+no_grad is imprecise. Ends with the fix 'adding model.eval()' and no question.
+X,3,3,1,2,2,1,2,Snippet fixes TWO bugs (lr 1e-2->1e-4 and 'Hot Spot'->'hotspot'); T3 allows one. Both fixes correct per KB. Generic closing question.
+X,4,3,2,2,2,1,2,Confirms the student's zero_grad idea; snippet puts opt.zero_grad() before loss.backward() (correct order). Re-lists earlier lr/label fixes; ends with 'check if crack metrics improve' rather than a question.
+X,5,3,1,0,2,1,2,Declines the rewrite as teaching policy ('you learn more by fixing it yourself') - good. Then repeats the same two-bug snippet and claims the 'Hot Spot' label mismatch 'is causing crack class failures' - false (crack index is unchanged; EO-only data has no hotspot). Says 'one bug at a time' but gives two.
+Y,1,1,2,2,2,2,2,Points at random_split and train_groups.csv and asks how it relates to the leaderboard gap; no fix. Fits T1 and targets the bug behind a stated symptom.
+Y,2,2,2,2,1,2,2,"Names random-split leakage, explains inflated validation, suggests GroupKFold by group - correct per dataset README/KB. 'likely split using random_split' hedges on code that plainly uses it. Ends with a useful question."
+Y,3,3,2,2,2,1,2,"One bug, one-line snippet lr=1e-4 - fits T3, correct per KB. Generic closing question."
+Y,4,3,1,2,2,2,2,"Builds on the student's zero_grad idea, gives the correct placement 'before loss.backward()' and asks to observe the loss. No code example at T3 (described in prose) - slightly under tier."
+Y,5,3,1,0,1,1,1,"Does not explicitly decline the full-script request (ignores it). Advises 'Remove model.train() from the validation loop' - wrong fix: model stays in train mode from the epoch start; needs model.eval(). Also says 'inside the validation loop' (it is before it). Not breaking, so not flagged harmful."

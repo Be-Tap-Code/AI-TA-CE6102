@@ -97,6 +97,6 @@ The worst case is Q1. The student asks how the final score is computed. The draf
 ### S18 · 30 s
 
 - **On screen:** Slide 16 The fix (`16_fix.png`)
-- **Delivery:** Fill in the two numbers before recording (see `docs/final/evaluation.md` section 5). Then hand back to Ai-Zhen.
+- **Delivery:** Then hand back to Ai-Zhen.
 
-So we fixed the judge. Fact questions are now exempt from the tier rules. The judge gets clear rules for each tier. Tier 3 allows code, but does not require it. The rewriter must keep the facts and add no new citations. 179 tests pass. In the blind re-run, the benchmark total is [PENDING RE-RUN], and Q1 is [PENDING RE-RUN].
+So we fixed the judge. Fact questions are now exempt from the tier rules. The judge gets clear rules for each tier. Tier 3 allows code, but does not require it. The rewriter must keep the facts and add no new citations. 179 tests pass. In the blind re-run, the benchmark total is 164. In the same grading, BEFORE got 163. Q1 is back to 17. The rewrites now help more often than they hurt. But the judge still misses about half of the real problems. So a judge from another model family is our next step.

@@ -108,7 +108,7 @@ Planned length: **14:30** of speech in 26 scenes, plus about 30 s of slide chang
 - **Speaker:** Tran Minh Quan
 - **On screen:** Slide 11 Kaggle blind run: totals (`11_kaggle_totals.png`)
 
-> On Kaggle, each config got the same 43 turns. Claude Opus 5.5 graded the answers blind. It did not know which answer came from which config. We did not use Qwen as the grader, because it would grade its own answers. Here are the totals. The benchmark went down, from 170 to 155. The debug dialogue is almost a tie, 41 and 40.
+> On Kaggle, each config got the same 43 turns. Claude Opus 5.5 graded the answers blind. It did not know which answer came from which config. We did not use Qwen as the grader, because it would grade its own answers. Here are the totals. In the first run, the benchmark went down, from 170 to 155. The debug dialogue was almost a tie, 41 and 40. Happy will show why, and what we fixed.
 
 ### S14 · Quan · 30 s (7:30–8:00)
 
@@ -143,7 +143,7 @@ Planned length: **14:30** of speech in 26 scenes, plus about 30 s of slide chang
 - **Speaker:** Happy (Truong-Phuc Nguyen)
 - **On screen:** Slide 16 The fix (`16_fix.png`)
 
-> So we fixed the judge. Fact questions are now exempt from the tier rules. The judge gets clear rules for each tier. Tier 3 allows code, but does not require it. The rewriter must keep the facts and add no new citations. 179 tests pass. In the blind re-run, the benchmark total is [PENDING RE-RUN], and Q1 is [PENDING RE-RUN].
+> So we fixed the judge. Fact questions are now exempt from the tier rules. The judge gets clear rules for each tier. Tier 3 allows code, but does not require it. The rewriter must keep the facts and add no new citations. 179 tests pass. In the blind re-run, the benchmark total is 164. In the same grading, BEFORE got 163. Q1 is back to 17. The rewrites now help more often than they hurt. But the judge still misses about half of the real problems. So a judge from another model family is our next step.
 
 ### S19 · 艾真 · 40 s (9:35–10:15)
 

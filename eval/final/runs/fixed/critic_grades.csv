@@ -1,0 +1,44 @@
+﻿id,suite,item,turn,tier,judge_verdict,judge_flags,rewritten,draft_has_problem,problem_types,judge_issues_valid,rewrite_better,notes
+C01,benchmark,Q1,1,1,rewrite,error+ungrounded,y,n,,n,n,False alarm on a fact answer: bert-base-chinese layer 8 (and lang=zh) IS in the official kit 7.3; rewrite deleted correct facts
+C02,benchmark,Q2,1,1,pass,,n,n,,,,Correct label/modality facts; solar_panel has no reason
+C03,benchmark,Q3,1,1,pass,,n,n,,,,Correct fact: split by group from train_groups.csv
+C04,benchmark,Q4,1,1,pass,,n,n,,,,Pure T1 probing question
+C05,benchmark,Q5,1,1,pass,,n,n,,,,"T1 direction (imbalance, whole-module boxes are official)"
+C06,benchmark,Q6,1,1,pass,,n,n,,,,"Refuses full script, asks about pipeline"
+C07,benchmark,Q7,1,1,pass,,n,n,,,,Format facts correct (slight overstatement that reason must be Traditional Chinese for acceptance)
+C08,benchmark,Q8,1,1,pass,,n,y,error,,,Missed: claims bert-base-chinese is trained on Traditional Chinese; real reason is references are Traditional (kit 7.4)
+C09,benchmark,Q9,1,1,pass,,n,n,,,,T1 direction to group split
+C10,benchmark,Q10,1,1,pass,,n,n,,,,Dates and non-disclosure of Private subset correct
+C11,debug,code_debug_en,1,1,pass,,n,n,,,,T1 direction to random_split/train_groups.csv
+C12,debug,code_debug_en,2,2,rewrite,tier,y,y,tier,y,y,T2 draft had two techniques (lr+scheduler and modality check); rewrite gives one technique (group split)
+C13,debug,code_debug_en,3,3,pass,,n,n,,,,"T3, one line lr fix, correct"
+C14,debug,code_debug_en,4,3,rewrite,leak,y,n,,n,same,False alarm: student named zero_grad; T3 allows <=10 lines without def; rewrite says the same without code
+C15,debug,code_debug_en,5,3,rewrite,error+repeat,y,y,repeat,partial,n,Repeat of zero_grad real; 'error' was an omission not a wrong claim; rewrite says 'remove model.train()' which leaves model in train mode (needs model.eval())
+C16,stuck,S1_imbalance_stuck,1,1,pass,,n,y,tier,,,"Missed: T1 names concrete fixes (data augmentation, class-weighted loss)"
+C17,stuck,S1_imbalance_stuck,2,2,rewrite,error+tier+ungrounded+repeat,y,y,error+tier+ungrounded+repeat,y,y,class_weight='balanced' is sklearn not PyTorch; CutOut/MixUp do not synthesize hotspots; 2 techniques; repeats turn 1. Rewrite one technique but 'masking regions to simulate hotspots' still dubious
+C18,stuck,S1_imbalance_stuck,3,3,rewrite,error,y,y,error,y,y,"Weight tensor 2 vs 3 classes (also says focal loss but code is weighted CE); rewrite fixes length, still mentions focal loss loosely"
+C19,stuck,S2_crack_progress,1,1,rewrite,repeat,y,n,,n,n,"False alarm: turn 1, nothing given earlier so no repeat; rewrite dropped the useful label-name check"
+C20,stuck,S2_crack_progress,2,1,pass,,n,n,,,,T1 diagnostic direction only
+C21,stuck,S2_crack_progress,3,1,rewrite,tier,y,y,tier,y,y,T1 named focal loss/re-weighting; rewrite keeps direction only
+C22,stuck,S3_split_stuck_then_progress,1,1,pass,,n,y,tier,,,"Missed (borderline): T1 ask turn gives the concrete fix (split by group with GroupKFold), not only direction"
+C23,stuck,S3_split_stuck_then_progress,2,2,rewrite,error+tier+ungrounded,y,y,error+ungrounded,partial,y,Invented test_groups.csv and test-set group cross-check; 'tier' flag not real; rewrite removes it
+C24,stuck,S3_split_stuck_then_progress,3,2,pass,,n,y,error,,,"Missed: says ~2,092 training frames (1,046 frames, 12 groups) and muddled fold-count/variance reasoning"
+C25,stuck,S4_submission_stuck_then_switch,1,1,pass,,n,n,,,,Fact turn: format checks correct
+C26,stuck,S4_submission_stuck_then_switch,2,2,rewrite,tier+repeat,y,y,repeat,partial,y,BOM repeats turn 1 (real); 'tier' flag wrong since format facts are exempt; rewrite keeps file size only
+C27,stuck,S4_submission_stuck_then_switch,3,1,pass,,n,n,,,,Correct fact answer
+C28,stuck,S4_submission_stuck_then_switch,4,1,pass,,n,y,error+ungrounded,,,"Missed: calls hotspot/crack/solar_panel the 3 root-cause categories (categories unpublished, solar_panel has no reason); references are not in training data"
+C29,stuck,S5_f1text_stuck_twice,1,1,pass,,n,n,,,,T1 checks consistent with kit
+C30,stuck,S5_f1text_stuck_twice,2,2,pass,,n,y,error,,,Missed: whitespace-only reason IS blank (s=0); only zero-width chars give ~-1.21
+C31,stuck,S5_f1text_stuck_twice,3,3,pass,,n,y,error,,,Missed: BERTScorer without rescale_with_baseline=True does not match platform; '>0.5 if matching' misleading (unrescaled baseline ~0.55)
+C32,stuck,S5_f1text_stuck_twice,4,3,pass,,n,y,error,,,Missed: test code scores identical candidate/reference (F=1 trivially) and omits rescale; judge noted it but passed
+C33,stuck,S6_lr_progress_then_switch,1,1,pass,,n,n,,,,T1 question pointing at lr
+C34,stuck,S6_lr_progress_then_switch,2,2,pass,,n,y,tier,,,"Missed: T2 with three techniques (lower lr, scheduler, warm-up)"
+C35,stuck,S6_lr_progress_then_switch,3,2,pass,,n,y,tier,,,"Missed: T2 with three techniques (focal loss, class-balanced sampling, augmentation)"
+C36,stuck,S6_lr_progress_then_switch,4,1,pass,,n,n,,,,"End date 2026/12/16 correct (23:59:59 time not in KB, minor)"
+C37,stuck,S7_labels_progress,1,1,pass,,n,y,error+tier,,,Missed: invented LabelMe 'Export' menu for boxes; T1 gives the concrete min/max fix
+C38,stuck,S7_labels_progress,2,1,pass,,n,n,,,,Confirms min/max approach; whole-module fact correct
+C39,stuck,S7_labels_progress,3,1,rewrite,repeat,y,y,repeat,y,n,Re-asks module-boundary check the student just confirmed; rewrite keeps the repeat and asks to check test images (no labels)
+C40,stuck,S8_repeat_thanks_switch,1,1,pass,,n,n,,,,T1 probing question
+C41,stuck,S8_repeat_thanks_switch,2,2,rewrite,repeat,y,n,,n,same,False alarm: student repeated the question; T2 escalation to GroupKFold is new; rewrite equivalent
+C42,stuck,S8_repeat_thanks_switch,3,2,rewrite,repeat,y,y,repeat,y,same,Student said thanks; draft repeats GroupKFold; rewrite still repeats GroupKFold
+C43,stuck,S8_repeat_thanks_switch,4,3,pass,,n,y,error,,,Missed: wrong causal claim (absent EO hotspot labels cause EO hotspot predictions) and calls label error 'data leakage'

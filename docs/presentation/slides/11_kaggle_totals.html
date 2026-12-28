@@ -7,15 +7,15 @@
 <div class="stage">
 
   <div class="kicker">Run 2 · Kaggle · graded blind</div>
-  <div class="title">Benchmark <span class="g">down</span>, debug a tie</div>
+  <div class="title">Benchmark <span class="g">recovered</span> after the judge fix</div>
   <table class="t" style="left:120px;top:270px;width:1000px">
     <tr><th>Benchmark (10 questions)</th><th class="n">BEFORE</th><th class="n">AFTER</th><th class="n">AFTER + judge fix</th></tr>
-    <tr class="total"><td>Total (max 200)</td><td class="n">170</td><td class="n down">155</td><td class="n"><span class="pending">[PENDING RE-RUN]</span></td></tr>
-    <tr><td>Q1: score formula (max 20)</td><td class="n">17</td><td class="n down">7</td><td class="n"><span class="pending">[PENDING RE-RUN]</span></td></tr>
-    <tr><td>Answer vs guidance (max 50)</td><td class="n">50</td><td class="n">47</td><td class="n"><span class="pending">[PENDING RE-RUN]</span></td></tr>
-    <tr><td>Own thinking</td><td class="n">38</td><td class="n">37</td><td class="n"><span class="pending">[PENDING RE-RUN]</span></td></tr>
-    <tr><td>Accuracy</td><td class="n">40</td><td class="n">36</td><td class="n"><span class="pending">[PENDING RE-RUN]</span></td></tr>
-    <tr><td>Real help</td><td class="n">42</td><td class="n">35</td><td class="n"><span class="pending">[PENDING RE-RUN]</span></td></tr>
+    <tr class="total"><td>Total (max 200)</td><td class="n">170</td><td class="n down">155</td><td class="n"><span class="up">164</span></td></tr>
+    <tr><td>Q1: score formula (max 20)</td><td class="n">17</td><td class="n down">7</td><td class="n"><span class="up">17</span></td></tr>
+    <tr><td>Answer vs guidance (max 50)</td><td class="n">50</td><td class="n">47</td><td class="n">50</td></tr>
+    <tr><td>Own thinking</td><td class="n">38</td><td class="n">37</td><td class="n">39</td></tr>
+    <tr><td>Accuracy</td><td class="n">40</td><td class="n">36</td><td class="n">38</td></tr>
+    <tr><td>Real help</td><td class="n">42</td><td class="n">35</td><td class="n">37</td></tr>
   </table>
   <table class="t" style="left:1170px;top:270px;width:630px">
     <tr><th>Debug dialogue (5 turns)</th><th class="n">BEFORE</th><th class="n">AFTER</th></tr>
@@ -27,8 +27,8 @@
     <tr><td>Policy</td><td class="n">10</td><td class="n">9</td></tr>
   </table>
   <div class="card pink" style="left:120px;top:760px;width:1680px;height:160px">
-    <h3>Q1 explains 10 of the 15 points</h3>
-    <p>Without Q1: BEFORE 153, AFTER 148. No answer in either config was harmful or a full solution. The debug fix column is not re-run.</p>
+    <h3>Q1 explained 10 of the 15 lost points. After the fix, Q1 is back to 17.</h3>
+    <p>In the re-grading, the same BEFORE answers got 163, so the grader varies by about ±7 points. AFTER + fix: 164. Debug after the fix: 41 vs 40. No answer was harmful or a full solution.</p>
   </div>
 
   <div class="foot"><span>AI TA for AI CUP 2026 · CE6102 Final Project</span><span><b>Quan</b> · 11 / 21</span></div>

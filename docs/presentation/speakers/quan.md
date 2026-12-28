@@ -63,7 +63,7 @@ Now, how did we test it? We compared BEFORE and AFTER. BEFORE works like Stage 1
 - **On screen:** Slide 11 Kaggle blind run: totals (`11_kaggle_totals.png`)
 - **Delivery:** Stress **blind** and **went down**. Do not rush the numbers.
 
-On Kaggle, each config got the same 43 turns. Claude Opus 5.5 graded the answers blind. It did not know which answer came from which config. We did not use Qwen as the grader, because it would grade its own answers. Here are the totals. The benchmark went down, from 170 to 155. The debug dialogue is almost a tie, 41 and 40.
+On Kaggle, each config got the same 43 turns. Claude Opus 5.5 graded the answers blind. It did not know which answer came from which config. We did not use Qwen as the grader, because it would grade its own answers. Here are the totals. In the first run, the benchmark went down, from 170 to 155. The debug dialogue was almost a tie, 41 and 40. Happy will show why, and what we fixed.
 
 ### S14 · 30 s
 
