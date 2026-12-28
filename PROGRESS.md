@@ -17,7 +17,7 @@ This repo is the team's working copy for the Final Project. It is built on Happy
 | Advanced output check (10) | ✅ Judge + rewriter run with the real model. A tier-3 full class is rewritten into a one-step example | Quote it in the evaluation |
 | Proposal, 1 page (5) | 🟡 Two drafts: [docs/PROPOSAL.md](docs/PROPOSAL.md) (with roles) and [docs/final/proposal.md](docs/final/proposal.md) | Team to merge them into one page and check names and roles |
 | Implementation (25) | ✅ Mostly done (see section 2) | Optional UI polish |
-| Evaluation, before vs after (15) | 🟡 Done on the RTX 3080: [docs/EVALUATION.md](docs/EVALUATION.md) (BASIC 146 vs ADVANCED 150; automatic tiers work; regressions listed honestly). Kaggle (fp16) harness in `eval/final/` | Team to check the grades in `eval/reports/old_vs_new/20261228-182829/GRADES.md`. Kaggle runs pending |
+| Evaluation, before vs after (15) | ✅ Two runs, same finding (the judge rewrote the Q1 fact answer). Ollama on the RTX 3080: [docs/EVALUATION.md](docs/EVALUATION.md) (BASIC 146 vs ADVANCED 150). Kaggle fp16, graded blind: [docs/final/evaluation.md](docs/final/evaluation.md) (automatic tier 0.45 → 0.95; judge precision 0.81, recall 0.52; benchmark 170 → 155; latency 30.3 → 57.3 s) | Team to check the grades. Judge fix for fact answers is in; re-run the ADVANCED benchmark and fill in [PENDING RE-RUN]. Merge the two write-ups |
 | Code runs end to end (5) | ✅ On one PC (Windows, RTX 3080) | Check it on the other members' PCs |
 | Docs: README + system notes (10) | 🟡 README (both run modes, document links), change notes, `docs/final/system_design.md` added | Fill in the **roles** |
 | Presentation + demo video, ~15 min, English (15) | ❌ | Script, recording; each member presents their own part (no AI voice) |
