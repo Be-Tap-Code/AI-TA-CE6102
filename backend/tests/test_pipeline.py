@@ -626,3 +626,62 @@ def test_critic_unavailable_keeps_draft(client, monkeypatch):
     answer = dict(_events(client.post(f"/api/threads/{tid}/turn",
                                       json={"action": "new_question", "message": "help", "stage": "modeling", "lang": "en"})))["answer"]
     assert answer["content"] == HINT and answer["check"]["critic_verdict"] is None
+
+
+FACT_ANSWER = ("The final score is `0.7 x F1_TIoU + 0.3 x F1_TEXT`. F1_TEXT is the BERTScore (bert-base-chinese) of "
+               "the `reason` sentence against Traditional Chinese references, for defects matched at IoU >= 0.5. "
+               "Which part would you like to look at first?")
+
+
+@pytest.mark.parametrize("kind", ["fact", "solve"])
+def test_pipeline_passes_turn_kind_to_critic_and_rewriter(client, monkeypatch, kind):
+    from app.config import settings
+    from app.tutor import critic as critic_mod
+
+    monkeypatch.setattr(settings, "critic_enabled", True)
+    seen = {}
+
+    async def fake_analyze(*_a, **_k):
+        return _analysis(kind=kind)
+
+    async def fake_critique(**kw):
+        seen["critique"] = kw
+        return critic_mod.Critique(verdict="rewrite", technical_errors=["wrong claim"], notes="fix it")
+
+    async def fake_rewrite(**kw):
+        seen["rewrite"] = kw
+        return HINT + " Also check the IR label counts per class."
+
+    monkeypatch.setattr(pipeline, "analyze_turn", fake_analyze)
+    monkeypatch.setattr(pipeline.critic, "critique", fake_critique)
+    monkeypatch.setattr(pipeline.critic, "rewrite", fake_rewrite)
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([HINT], []))
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    _turn(client, tid, message="How is the score computed?", lang="en")
+    assert seen["critique"]["kind"] == kind and seen["rewrite"]["kind"] == kind
+
+
+def test_fact_turn_rewrite_that_drops_the_answer_keeps_the_draft(client, monkeypatch):
+    # audit C01: the rewrite replaced a correct score-formula answer by an unrelated leaderboard question
+    from app.config import settings
+    from app.tutor import critic as critic_mod
+
+    monkeypatch.setattr(settings, "critic_enabled", True)
+
+    async def fake_analyze(*_a, **_k):
+        return _analysis(kind="fact")
+
+    async def fake_critique(**kw):
+        return critic_mod.Critique(verdict="rewrite", ungrounded=["x"], notes="")
+
+    async def fake_rewrite(**kw):
+        return "Check the leaderboard columns. What do you see?"
+
+    monkeypatch.setattr(pipeline, "analyze_turn", fake_analyze)
+    monkeypatch.setattr(pipeline.critic, "critique", fake_critique)
+    monkeypatch.setattr(pipeline.critic, "rewrite", fake_rewrite)
+    monkeypatch.setattr(pipeline, "chat", _fake_chat([FACT_ANSWER], []))
+    tid = client.post("/api/threads", json={"lang": "en"}).json()["id"]
+    answer = dict(_turn(client, tid, message="How is the final score computed?", lang="en"))["answer"]
+    assert answer["content"].startswith("The final score is") and answer["check"]["critic_rewritten"] is False
+    assert logger.read_records(tid)[-1]["critic"]["rewrite_rejected"] == ["fact_answer_dropped"]

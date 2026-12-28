@@ -421,12 +421,13 @@ async def run_turn(
     # ADVANCED: content-aware critic (judge = Qwen instance #2, thinking) and rewriter. The rewrite must
     # pass the deterministic code checks too, otherwise the checked draft is kept: code has the last word.
     critic_info = None
+    kind = analysis.kind if analysis else None  # fact / chitchat: the hint tiers do not apply (judge + rewriter)
     if settings.critic_enabled:
         yield {"event": "critic"}
         crit = await critic.critique(
             question=query, draft=draft, tier=tier, lang=lang, sources=sources, history=history,
             plan=analysis.to_dict() if analysis else None,
-            student_code=(first_msg or message) if debug_code else None,
+            student_code=(first_msg or message) if debug_code else None, kind=kind,
         )
         critic_info = {"critique": critic.critique_log(crit), "rewritten": False}
         if crit is not None and not result.passed and result.code_problem:
@@ -442,8 +443,15 @@ async def run_turn(
             yield {"event": "rewrite", "issues": crit.to_dict()}
             new = await critic.rewrite(
                 question=query, draft=draft, critique=crit, tier=tier, lang=lang, sources=sources,
-                plan=analysis.to_dict() if analysis else None,
+                plan=analysis.to_dict() if analysis else None, kind=kind,
             )
+            # fact turn: the answer must survive the rewrite (audit C01: a correct score-formula answer was
+            # replaced by an unrelated question). A rewrite forced by the code checks is not guarded.
+            guard = None if critic_info.get("forced_by_output_check") else (
+                critic.rewrite_drops_fact_answer(draft, new, crit, kind) if new else None)
+            if guard:
+                critic_info["rewrite_rejected"] = [guard]
+                new = None
             if new:
                 new = _clean(new, greeted)
                 new_result = check(new)
