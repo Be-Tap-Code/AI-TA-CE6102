@@ -1,6 +1,6 @@
 # Final presentation video: timing
 
-Silent video (no audio track) for the team to add their own voices. Total **15:00.0** (900.0 s), 26 scenes, 198 subtitle cues.
+Silent video (no audio track) for the team to add their own voices. Total **15:00.0** (900.0 s), 26 scenes, 202 subtitle cues.
 
 - `build/final_presentation_silent.mp4`: no subtitles. Put the voice tracks on this one.
 - `build/final_presentation_subtitled.mp4`: the same video with the script burned in as subtitles (`[Speaker] line`).

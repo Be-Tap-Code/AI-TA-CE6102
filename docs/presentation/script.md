@@ -178,7 +178,7 @@ Planned length: **14:30** of speech in 26 scenes, plus about 30 s of slide chang
 - **Speaker:** 鄭又瑄 (You-Xuan)
 - **On screen:** Slide 18 Docs and UI (`18_docs_ui.png`)
 
-> My main part was the documents and the UI. The README explains two ways to run the TA: on Kaggle, or with Ollama on your own PC. The system notes explain one turn step by step, BASIC versus ADVANCED, the config flags and the log format. They also list the known limits and who did what. There is also a one-page proposal, and an evaluation page. Every number in it points to a run file, so anyone can check it. For the UI, I [UI POLISH: name one or two changes you made]. The info bar is in three languages, and it stays after a reload. I also edited this video.
+> My main part was the documents and the UI. The README explains two ways to run the TA: on Kaggle, or with Ollama on your own PC. The system notes explain one turn step by step, BASIC versus ADVANCED, the config flags and the log format. They also list the known limits and who did what. There is also a one-page proposal, and an evaluation page. Every number in it points to a run file, so anyone can check it. For the UI, we compared our Stage 1 TAs. Ai-Zhen's and mine used Streamlit. We kept Phuc's React UI. It has tier badges, More hints and New question buttons, a stage picker, three languages, and light and dark themes. From my TA, we added the info bar under every answer, and the log of blocked drafts. I also edited this video.
 
 ### S24 · 又瑄 · 50 s (12:25–13:15)
 

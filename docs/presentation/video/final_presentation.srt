@@ -698,171 +698,188 @@ prints them next to the final reply.
 [You-Xuan] The log is intact.
 
 162
-00:11:56,290 --> 00:12:00,865
+00:11:56,290 --> 00:11:59,663
 [You-Xuan] My main part was the documents and the UI.
 
 163
-00:12:00,945 --> 00:12:05,945
+00:11:59,743 --> 00:12:04,743
 [You-Xuan] The README explains two ways to run
 the TA: on Kaggle, or with Ollama on your own PC.
 
 164
-00:12:08,680 --> 00:12:13,680
+00:12:05,480 --> 00:12:10,480
 [You-Xuan] The system notes explain one turn step by step,
 BASIC versus ADVANCED, the config flags and the log format.
 
 165
-00:12:17,990 --> 00:12:22,990
+00:12:12,385 --> 00:12:16,130
 [You-Xuan] They also list the known limits and who did what.
 
 166
-00:12:23,146 --> 00:12:28,146
+00:12:16,210 --> 00:12:20,432
 [You-Xuan] There is also a one-page
 proposal, and an evaluation page.
 
 167
-00:12:28,947 --> 00:12:33,947
+00:12:20,512 --> 00:12:25,054
 [You-Xuan] Every number in it points
 to a run file, so anyone can check it.
 
 168
-00:12:35,178 --> 00:12:40,178
-[You-Xuan] For the UI, I [UI POLISH:
-name one or two changes you made].
+00:12:25,134 --> 00:12:28,400
+[You-Xuan] For the UI, we compared our Stage 1 TAs.
 
 169
-00:12:41,122 --> 00:12:46,122
-[You-Xuan] The info bar is in three
-languages, and it stays after a reload.
+00:12:28,480 --> 00:12:31,428
+[You-Xuan] Ai-Zhen's and mine used Streamlit.
 
 170
-00:12:47,352 --> 00:12:50,910
-[You-Xuan] I also edited this video.
+00:12:31,508 --> 00:12:33,924
+[You-Xuan] We kept Phuc's React UI.
 
 171
+00:12:34,004 --> 00:12:38,121
+[You-Xuan] It has tier badges, More
+hints and New question buttons,
+
+172
+00:12:38,201 --> 00:12:42,477
+[You-Xuan] a stage picker, three
+languages, and light and dark themes.
+
+173
+00:12:42,557 --> 00:12:47,557
+[You-Xuan] From my TA, we added the info bar
+under every answer, and the log of blocked drafts.
+
+174
+00:12:48,240 --> 00:12:50,910
+[You-Xuan] I also edited this video.
+
+175
 00:12:52,290 --> 00:12:54,611
 [You-Xuan] Now the weaknesses.
 
-172
+176
 00:12:54,691 --> 00:12:59,241
 [You-Xuan] First, the judge is the
 same model as the tutor, Qwen3-8B.
 
-173
+177
 00:12:59,321 --> 00:13:02,670
 [You-Xuan] So it shares the tutor's blind spots.
 
-174
+178
 00:13:02,750 --> 00:13:07,750
 [You-Xuan] For example, it passed five
 tier-1 drafts that already named the fix.
 
-175
+179
 00:13:08,009 --> 00:13:12,387
 [You-Xuan] Second, it is slow,
 about two times slower than before.
 
-176
+180
 00:13:12,467 --> 00:13:15,131
 [You-Xuan] Third, our test is small.
 
-177
+181
 00:13:15,211 --> 00:13:20,211
 [You-Xuan] One run per config, ten
 benchmark questions, and one grader model.
 
-178
+182
 00:13:20,298 --> 00:13:23,705
 [You-Xuan] One question changed the whole result.
 
-179
+183
 00:13:23,785 --> 00:13:27,020
 [You-Xuan] Fourth, the planner can still miss.
 
-180
+184
 00:13:27,100 --> 00:13:32,100
 [You-Xuan] In one dialogue the student said new
 problem, but the tier went up instead of back to 1.
 
-181
+185
 00:13:33,445 --> 00:13:37,937
 [You-Xuan] Fifth, the local mode
 uses a 4-bit model and no reranker.
 
-182
+186
 00:13:38,017 --> 00:13:41,910
 [You-Xuan] We did not test that mode in the blind run.
 
-183
+187
 00:13:43,290 --> 00:13:45,778
 [You-Xuan] What did we learn?
 
-184
+188
 00:13:45,858 --> 00:13:50,539
 [You-Xuan] The planner and the automatic tier are the clear win.
 
-185
+189
 00:13:50,619 --> 00:13:55,619
 [You-Xuan] Simple flags from the model,
 plus a simple rule in code, work well.
 
-186
+190
 00:13:56,257 --> 00:13:59,247
 [You-Xuan] A judge needs clear rules.
 
-187
+191
 00:13:59,327 --> 00:14:04,196
 [You-Xuan] A strict judge with
 wrong reasons can hurt good answers.
 
-188
+192
 00:14:04,276 --> 00:14:09,082
 [You-Xuan] And a rewrite can add
 new errors, like a fake citation.
 
-189
+193
 00:14:09,162 --> 00:14:14,162
 [You-Xuan] So always measure, with
 a grader from another model family.
 
-190
+194
 00:14:14,299 --> 00:14:19,299
 [You-Xuan] For future work, we will finish
 the blind re-run of the fixed judge.
 
-191
+195
 00:14:19,999 --> 00:14:24,999
 [You-Xuan] We plan a judge from
 another model family, such as DeepSeek.
 
-192
+196
 00:14:25,199 --> 00:14:30,199
 [You-Xuan] We will not raise the tier when
 the student only asks for the full code again.
 
-193
+197
 00:14:31,526 --> 00:14:36,526
 [You-Xuan] And we will check the submission
 rules with a fixed list, not with the model.
 
-194
+198
 00:14:39,290 --> 00:14:41,196
 [You-Xuan] To sum up.
 
-195
+199
 00:14:41,276 --> 00:14:45,289
 [You-Xuan] Our AI TA guides students one hint at a time.
 
-196
+200
 00:14:45,369 --> 00:14:49,923
 [You-Xuan] It moves up a tier on
 its own when a student is stuck.
 
-197
+201
 00:14:50,003 --> 00:14:55,003
 [You-Xuan] It checks every reply, with code
 and with a judge, and it shows every check.
 
-198
+202
 00:14:55,961 --> 00:14:58,910
 [You-Xuan] Thank you for listening.
