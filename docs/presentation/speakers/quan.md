@@ -49,7 +49,7 @@ Thank you, Happy. The base needs three Kaggle accounts and their GPU time. That 
 - **On screen:** Demo clip **C2** (full-code request at tier 3: blocked draft, rewrite, info bar)
 - **Delivery:** Pause 1 s when the info bar is zoomed. Point to each field as you name it. TODOs: *to-dos*.
 
-Here the student is at tier 3 and asks for the complete training script. The model wrote too much code, so the output check blocked the draft. Then the judge asked for a rewrite. Look at the badges: rewritten, and revised by critic. The student gets a short example with TODOs, not the full script. Now look at the info bar. It shows the tier and why. It shows how many drafts were blocked. It shows the judge verdict, the time, the model, and the sources with their scores. So the student and the teacher can see every check.
+Here the student is at tier 3 and asks for the complete training script. The code rules passed the draft, but the judge found errors in it and asked for a rewrite. Look at the badges: rewritten, and revised by critic. The student gets a two-line example and a question, not the full script. Now look at the info bar. It shows the tier and why. It shows that the code check passed. It shows the judge verdict, the time, the model, and the sources with their scores. So the student and the teacher can see every check.
 
 ### S12 · 45 s
 

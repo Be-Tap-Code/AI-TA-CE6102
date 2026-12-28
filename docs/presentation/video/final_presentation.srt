@@ -1,0 +1,871 @@
+1
+00:00:00,300 --> 00:00:02,129
+[Ai-Zhen] Hello everyone.
+
+2
+00:00:02,209 --> 00:00:06,154
+[Ai-Zhen] Our project is an AI
+teaching assistant for AI CUP 2026.
+
+3
+00:00:06,234 --> 00:00:09,973
+[Ai-Zhen] It helps students with solar panel defect detection.
+
+4
+00:00:10,053 --> 00:00:11,882
+[Ai-Zhen] It guides them.
+
+5
+00:00:11,962 --> 00:00:14,920
+[Ai-Zhen] It does not give them the answer.
+
+6
+00:00:16,300 --> 00:00:18,861
+[Ai-Zhen] We are a team of four.
+
+7
+00:00:18,941 --> 00:00:21,863
+[Ai-Zhen] I am Ai-Zhen, the team lead.
+
+8
+00:00:21,943 --> 00:00:26,905
+[Ai-Zhen] I tested the system on other
+computers and in other languages.
+
+9
+00:00:26,985 --> 00:00:31,985
+[Ai-Zhen] Happy built the base AI TA:
+the planner, the judge and the web UI.
+
+10
+00:00:32,268 --> 00:00:35,550
+[Ai-Zhen] He also ran the Kaggle evaluation.
+
+11
+00:00:35,630 --> 00:00:40,630
+[Ai-Zhen] Quan made the local mode with
+Ollama, the info bar and the blocked-draft log.
+
+12
+00:00:41,573 --> 00:00:44,434
+[Ai-Zhen] He tested it on a real GPU.
+
+13
+00:00:44,514 --> 00:00:48,576
+[Ai-Zhen] You-Xuan wrote the README and the system notes.
+
+14
+00:00:48,656 --> 00:00:52,418
+[Ai-Zhen] She polished the UI and edited this video.
+
+15
+00:00:52,498 --> 00:00:55,920
+[Ai-Zhen] Each of us presents our own part.
+
+16
+00:00:57,300 --> 00:00:59,561
+[Ai-Zhen] First, the goal.
+
+17
+00:00:59,641 --> 00:01:04,641
+[Ai-Zhen] In AI CUP 2026, students find
+hotspots and cracks in solar panel images.
+
+18
+00:01:05,432 --> 00:01:09,603
+[Ai-Zhen] They also write a short reason for each defect.
+
+19
+00:01:09,683 --> 00:01:14,408
+[Ai-Zhen] Our TA should help them
+learn, not do the work for them.
+
+20
+00:01:14,488 --> 00:01:18,474
+[Ai-Zhen] So it asks for the student's own idea first.
+
+21
+00:01:18,554 --> 00:01:22,541
+[Ai-Zhen] It gives one hint at a time, in three tiers.
+
+22
+00:01:22,621 --> 00:01:27,099
+[Ai-Zhen] It uses the official AI CUP documents as its source.
+
+23
+00:01:27,179 --> 00:01:31,920
+[Ai-Zhen] And it checks every reply before the student sees it.
+
+24
+00:01:33,300 --> 00:01:37,419
+[Ai-Zhen] In Stage 1, each of us built an AI TA.
+
+25
+00:01:37,499 --> 00:01:41,128
+[Ai-Zhen] We had to pick one as our base.
+
+26
+00:01:41,208 --> 00:01:44,137
+[Ai-Zhen] We picked Happy's TA.
+
+27
+00:01:44,217 --> 00:01:49,175
+[Ai-Zhen] On the Stage 1 benchmark it scored 171 out of 200.
+
+28
+00:01:49,255 --> 00:01:54,255
+[Ai-Zhen] GPT-6 scored 141 and Sonnet 5.5
+scored 135, on the same ten questions.
+
+29
+00:01:55,694 --> 00:02:00,694
+[Ai-Zhen] It already had the planner and the judge
+in code, 146 tests, and a log that shows any change.
+
+30
+00:02:03,741 --> 00:02:07,920
+[Ai-Zhen] Now Happy will explain how it works.
+
+31
+00:02:09,300 --> 00:02:11,343
+[Happy] Thank you, Ai-Zhen.
+
+32
+00:02:11,423 --> 00:02:13,792
+[Happy] This is one student turn.
+
+33
+00:02:13,872 --> 00:02:18,799
+[Happy] First, we search the AI CUP
+documents, with BM25, bge-m3 and a reranker.
+
+34
+00:02:18,879 --> 00:02:21,902
+[Happy] Next, the planner reads the dialogue.
+
+35
+00:02:21,982 --> 00:02:25,657
+[Happy] Then code decides the tier and builds the prompt.
+
+36
+00:02:25,737 --> 00:02:28,052
+[Happy] Qwen3-8B writes a draft.
+
+37
+00:02:28,132 --> 00:02:30,393
+[Happy] Rules in code check it.
+
+38
+00:02:30,473 --> 00:02:34,801
+[Happy] Then the judge reads it,
+and the rewriter fixes it if needed.
+
+39
+00:02:34,881 --> 00:02:38,920
+[Happy] At the end, everything goes into a hash-chained log.
+
+40
+00:02:40,300 --> 00:02:45,300
+[Happy] In Stage 1, the student pressed a button to
+get more help, and the check only counted code lines.
+
+41
+00:02:48,379 --> 00:02:53,379
+[Happy] The ADVANCED parts are smarter
+tiers, and a check that reads the content.
+
+42
+00:02:56,300 --> 00:02:58,838
+[Happy] The first part is the planner.
+
+43
+00:02:58,918 --> 00:03:01,298
+[Happy] It is one short model call.
+
+44
+00:03:01,378 --> 00:03:03,758
+[Happy] It answers three questions.
+
+45
+00:03:03,838 --> 00:03:05,905
+[Happy] Is the student stuck?
+
+46
+00:03:05,985 --> 00:03:08,156
+[Happy] Did they make progress?
+
+47
+00:03:08,236 --> 00:03:10,407
+[Happy] Is it the same problem?
+
+48
+00:03:10,487 --> 00:03:13,286
+[Happy] Then a rule in code moves the tier.
+
+49
+00:03:13,366 --> 00:03:16,218
+[Happy] Stuck with no progress: one tier up.
+
+50
+00:03:16,298 --> 00:03:18,835
+[Happy] A new problem: back to tier 1.
+
+51
+00:03:18,915 --> 00:03:20,920
+[Happy] Let me show you.
+
+52
+00:03:22,400 --> 00:03:27,400
+[Happy] The student says hotspot F1 is only 0.04.
+
+53
+00:03:31,714 --> 00:03:36,714
+[Happy] The TA answers at tier 1,
+with a direction and a question.
+
+54
+00:03:38,088 --> 00:03:41,508
+[Happy] Now the student says: I still don't get it.
+
+55
+00:03:41,588 --> 00:03:45,808
+[Happy] No button is pressed.
+
+56
+00:03:45,888 --> 00:03:50,608
+[Happy] Look at the badge: tier 2, auto.
+
+57
+00:03:50,688 --> 00:03:55,688
+[Happy] The info bar says: auto, still stuck.
+
+58
+00:03:59,829 --> 00:04:04,210
+[Happy] The student is stuck again,
+so now it is tier 3, a short example.
+
+59
+00:04:04,290 --> 00:04:05,910
+[Happy] The planner saw that nothing changed.
+
+60
+00:04:07,290 --> 00:04:11,303
+[Happy] The second part is the output check.
+
+61
+00:04:11,383 --> 00:04:16,383
+[Happy] First, rules in code: at most ten
+code lines, and no full function or class.
+
+62
+00:04:18,400 --> 00:04:22,340
+[Happy] Then the judge, a second Qwen call.
+
+63
+00:04:22,420 --> 00:04:27,420
+[Happy] It looks for a full solution, even in
+small pieces, and for wrong facts and tier breaks.
+
+64
+00:04:30,314 --> 00:04:35,314
+[Happy] If it says rewrite, the rewriter
+turns the draft into a hint, not a refusal.
+
+65
+00:04:37,331 --> 00:04:41,910
+[Happy] The code rules always have the last word.
+
+66
+00:04:43,290 --> 00:04:45,675
+[Quan] Thank you, Happy.
+
+67
+00:04:45,755 --> 00:04:50,755
+[Quan] The base needs three Kaggle accounts and their GPU time.
+
+68
+00:04:50,890 --> 00:04:53,754
+[Quan] That is hard for a demo.
+
+69
+00:04:53,834 --> 00:04:56,698
+[Quan] So I added a local mode.
+
+70
+00:04:56,778 --> 00:05:01,778
+[Quan] One setting, AITA provider equals
+ollama, runs the whole system on one PC.
+
+71
+00:05:03,145 --> 00:05:08,145
+[Quan] It uses qwen3 8B and bge-m3, and
+needs about 10 gigabytes of GPU memory.
+
+72
+00:05:09,375 --> 00:05:13,745
+[Quan] I also fixed problems from the first real run.
+
+73
+00:05:13,825 --> 00:05:18,401
+[Quan] For example, the first question took 116 seconds.
+
+74
+00:05:18,481 --> 00:05:23,481
+[Quan] Now the models load at
+start-up, and it takes 25.8 seconds.
+
+75
+00:05:23,821 --> 00:05:28,821
+[Quan] And I added two features from You-Xuan's ideas: an
+info bar under each answer, and a log of every blocked draft.
+
+76
+00:05:34,390 --> 00:05:38,885
+[Quan] Here the student is at tier 3 and
+asks for the complete training script.
+
+77
+00:05:38,965 --> 00:05:43,965
+[Quan] The code rules passed the draft, but the
+judge found errors in it and asked for a rewrite.
+
+78
+00:05:44,444 --> 00:05:49,444
+[Quan] Look at the badges: rewritten, and revised by critic.
+
+79
+00:05:58,069 --> 00:06:03,069
+[Quan] The student gets a two-line example
+and a question, not the full script.
+
+80
+00:06:15,290 --> 00:06:17,090
+[Quan] Now look at the info bar.
+
+81
+00:06:17,170 --> 00:06:19,012
+[Quan] It shows the tier and why.
+
+82
+00:06:19,092 --> 00:06:21,362
+[Quan] It shows that the code check passed.
+
+83
+00:06:21,442 --> 00:06:25,719
+[Quan] It shows the judge verdict, the time,
+the model, and the sources with their scores.
+
+84
+00:06:25,799 --> 00:06:28,910
+[Quan] So the student and the teacher can see every check.
+
+85
+00:06:30,290 --> 00:06:33,024
+[Quan] Now, how did we test it?
+
+86
+00:06:33,104 --> 00:06:36,165
+[Quan] We compared BEFORE and AFTER.
+
+87
+00:06:36,245 --> 00:06:39,110
+[Quan] BEFORE works like Stage 1.
+
+88
+00:06:39,190 --> 00:06:42,513
+[Quan] AFTER has all the ADVANCED parts.
+
+89
+00:06:42,593 --> 00:06:46,243
+[Quan] Same code, same documents, same model.
+
+90
+00:06:46,323 --> 00:06:48,599
+[Quan] We ran two tests.
+
+91
+00:06:48,679 --> 00:06:52,918
+[Quan] I ran the first one on my RTX 3080 with Ollama.
+
+92
+00:06:52,998 --> 00:06:57,998
+[Quan] On the ten Stage 2 questions, the
+score went from 146 to 150 out of 200.
+
+93
+00:06:58,953 --> 00:07:02,145
+[Quan] Real help went from 2.9 to 3.3.
+
+94
+00:07:02,225 --> 00:07:07,225
+[Quan] The tier also moved up on its
+own when the student stayed stuck.
+
+95
+00:07:07,657 --> 00:07:10,587
+[Quan] But this run was not blind.
+
+96
+00:07:10,667 --> 00:07:14,910
+[Quan] So Happy ran a bigger, blind test on Kaggle.
+
+97
+00:07:16,290 --> 00:07:19,779
+[Quan] On Kaggle, each config got the same 43 turns.
+
+98
+00:07:19,859 --> 00:07:23,125
+[Quan] Claude Opus 5.5 graded the answers blind.
+
+99
+00:07:23,205 --> 00:07:27,084
+[Quan] It did not know which answer came from which config.
+
+100
+00:07:27,164 --> 00:07:32,164
+[Quan] We did not use Qwen as the grader,
+because it would grade its own answers.
+
+101
+00:07:32,350 --> 00:07:34,445
+[Quan] Here are the totals.
+
+102
+00:07:34,525 --> 00:07:38,795
+[Quan] In the first run, the
+benchmark went down, from 170 to 155.
+
+103
+00:07:38,875 --> 00:07:42,476
+[Quan] The debug dialogue was almost a tie, 41 and 40.
+
+104
+00:07:42,556 --> 00:07:45,910
+[Quan] Happy will show why, and what we fixed.
+
+105
+00:07:47,290 --> 00:07:50,026
+[Quan] There is also a cost.
+
+106
+00:07:50,106 --> 00:07:52,490
+[Quan] AFTER is slower.
+
+107
+00:07:52,570 --> 00:07:57,570
+[Quan] The mean time per turn went from 30.3
+seconds to 57.3 seconds, about 1.9 times slower.
+
+108
+00:07:59,963 --> 00:08:04,530
+[Quan] The judge runs on every turn, with thinking on.
+
+109
+00:08:04,610 --> 00:08:09,610
+[Quan] On my RTX 3080, one turn takes 19 to 42 seconds,
+and it uses about 10 of 20 gigabytes of GPU memory.
+
+110
+00:08:12,988 --> 00:08:16,910
+[Quan] Happy will now explain the results.
+
+111
+00:08:18,290 --> 00:08:21,068
+[Happy] First, the good news.
+
+112
+00:08:21,148 --> 00:08:26,148
+[Happy] On eight stuck dialogues,
+decision accuracy went from 0.45 to 0.95.
+
+113
+00:08:27,213 --> 00:08:32,213
+[Happy] AFTER caught all 8 stuck
+turns, with zero false escalations.
+
+114
+00:08:34,290 --> 00:08:36,298
+[Happy] Now the judge.
+
+115
+00:08:36,378 --> 00:08:39,675
+[Happy] The grader checked all 43 verdicts.
+
+116
+00:08:39,755 --> 00:08:42,008
+[Happy] Precision is 0.81.
+
+117
+00:08:42,088 --> 00:08:46,429
+[Happy] So when the judge says rewrite, it is usually right.
+
+118
+00:08:46,509 --> 00:08:49,131
+[Happy] But recall is only 0.52.
+
+119
+00:08:49,211 --> 00:08:52,938
+[Happy] It misses about half of the real problems.
+
+120
+00:08:53,018 --> 00:08:58,018
+[Happy] And its rewrites were better 4
+times, the same 5 times, and worse 7 times.
+
+121
+00:09:00,290 --> 00:09:02,619
+[Happy] The worst case is Q1.
+
+122
+00:09:02,699 --> 00:09:06,673
+[Happy] The student asks how the final score is computed.
+
+123
+00:09:06,753 --> 00:09:11,608
+[Happy] The draft was correct: 0.7
+times F1_TIoU plus 0.3 times F1_TEXT.
+
+124
+00:09:11,688 --> 00:09:15,545
+[Happy] But the judge said tier 1 must not state facts.
+
+125
+00:09:15,625 --> 00:09:18,365
+[Happy] The rewrite hid the formula.
+
+126
+00:09:18,445 --> 00:09:20,774
+[Happy] Q1 fell from 17 to 7.
+
+127
+00:09:20,854 --> 00:09:24,910
+[Happy] That one question explains 10 of the 15 points.
+
+128
+00:09:26,290 --> 00:09:27,903
+[Happy] So we fixed the judge.
+
+129
+00:09:27,983 --> 00:09:30,724
+[Happy] Fact questions are now exempt from the tier rules.
+
+130
+00:09:30,804 --> 00:09:33,182
+[Happy] The judge gets clear rules for each tier.
+
+131
+00:09:33,262 --> 00:09:35,761
+[Happy] Tier 3 allows code, but does not require it.
+
+132
+00:09:35,841 --> 00:09:38,905
+[Happy] The rewriter must keep the
+facts and add no new citations.
+
+133
+00:09:38,985 --> 00:09:40,315
+[Happy] 179 tests pass.
+
+134
+00:09:40,395 --> 00:09:43,056
+[Happy] In the blind re-run, the benchmark total is 164.
+
+135
+00:09:43,136 --> 00:09:45,312
+[Happy] In the same grading, BEFORE got 163.
+
+136
+00:09:45,392 --> 00:09:46,804
+[Happy] Q1 is back to 17.
+
+137
+00:09:46,884 --> 00:09:49,544
+[Happy] The rewrites now help more often than they hurt.
+
+138
+00:09:49,624 --> 00:09:52,728
+[Happy] But the judge still misses
+about half of the real problems.
+
+139
+00:09:52,808 --> 00:09:55,910
+[Happy] So a judge from another model family is our next step.
+
+140
+00:09:57,290 --> 00:09:59,513
+[Ai-Zhen] Thank you, Happy.
+
+141
+00:09:59,593 --> 00:10:04,472
+[Ai-Zhen] My part was testing on other
+computers and in other languages.
+
+142
+00:10:04,552 --> 00:10:08,310
+[Ai-Zhen] I installed the system on [PC: GPU and OS].
+
+143
+00:10:08,390 --> 00:10:12,797
+[Ai-Zhen] [RESULT: it ran end to end, or the problem you found].
+
+144
+00:10:12,877 --> 00:10:17,877
+[Ai-Zhen] I asked questions in English,
+Vietnamese and Traditional Chinese.
+
+145
+00:10:18,014 --> 00:10:20,473
+[Ai-Zhen] I checked two things.
+
+146
+00:10:20,553 --> 00:10:23,898
+[Ai-Zhen] Does the answer stay in my language?
+
+147
+00:10:23,978 --> 00:10:28,680
+[Ai-Zhen] And is there any Simplified
+Chinese in the Chinese answers?
+
+148
+00:10:28,760 --> 00:10:32,341
+[Ai-Zhen] My idea was to plan the hints each turn.
+
+149
+00:10:32,421 --> 00:10:36,910
+[Ai-Zhen] Happy's planner already does this, with a turn plan.
+
+150
+00:10:38,390 --> 00:10:43,390
+[Ai-Zhen] This is a fact question: which
+labels are allowed in the submission file?
+
+151
+00:10:45,516 --> 00:10:49,527
+[Ai-Zhen] Facts are not solutions.
+
+152
+00:10:49,607 --> 00:10:54,607
+[Ai-Zhen] So the TA answers in full at
+tier 1, and it cites the official source.
+
+153
+00:10:59,290 --> 00:11:01,972
+[Ai-Zhen] Now in Vietnamese.
+
+154
+00:11:02,052 --> 00:11:06,874
+[Ai-Zhen] I ask which language the reason field should use.
+
+155
+00:11:06,954 --> 00:11:11,954
+[Ai-Zhen] The TA answers in Vietnamese.
+
+156
+00:11:14,320 --> 00:11:19,320
+[Ai-Zhen] Then I switch the interface to Traditional
+Chinese and ask how the final score is computed.
+
+157
+00:11:22,620 --> 00:11:26,123
+[Ai-Zhen] The answer is in Traditional
+Chinese, with no Simplified characters.
+
+158
+00:11:26,203 --> 00:11:28,910
+[Ai-Zhen] [RESULT: one sentence from your own tests].
+
+159
+00:11:30,290 --> 00:11:31,487
+[You-Xuan] Hi, I am You-Xuan.
+
+160
+00:11:31,567 --> 00:11:33,262
+[You-Xuan] The blocked-draft log was my idea.
+
+161
+00:11:33,342 --> 00:11:35,910
+[You-Xuan] Every draft the student
+did not see is saved, with the reason.
+
+162
+00:11:35,990 --> 00:11:40,990
+[You-Xuan] Here, the show blocked script
+prints them next to the final reply.
+
+163
+00:11:41,290 --> 00:11:46,290
+[You-Xuan] And the Verify log button checks the hash chain.
+
+164
+00:11:49,848 --> 00:11:54,848
+[You-Xuan] The log is intact.
+
+165
+00:11:56,290 --> 00:12:00,865
+[You-Xuan] My main part was the documents and the UI.
+
+166
+00:12:00,945 --> 00:12:05,945
+[You-Xuan] The README explains two ways to run
+the TA: on Kaggle, or with Ollama on your own PC.
+
+167
+00:12:08,680 --> 00:12:13,680
+[You-Xuan] The system notes explain one turn step by step,
+BASIC versus ADVANCED, the config flags and the log format.
+
+168
+00:12:17,990 --> 00:12:22,990
+[You-Xuan] They also list the known limits and who did what.
+
+169
+00:12:23,146 --> 00:12:28,146
+[You-Xuan] There is also a one-page
+proposal, and an evaluation page.
+
+170
+00:12:28,947 --> 00:12:33,947
+[You-Xuan] Every number in it points
+to a run file, so anyone can check it.
+
+171
+00:12:35,178 --> 00:12:40,178
+[You-Xuan] For the UI, I [UI POLISH:
+name one or two changes you made].
+
+172
+00:12:41,122 --> 00:12:46,122
+[You-Xuan] The info bar is in three
+languages, and it stays after a reload.
+
+173
+00:12:47,352 --> 00:12:50,910
+[You-Xuan] I also edited this video.
+
+174
+00:12:52,290 --> 00:12:54,611
+[You-Xuan] Now the weaknesses.
+
+175
+00:12:54,691 --> 00:12:59,241
+[You-Xuan] First, the judge is the
+same model as the tutor, Qwen3-8B.
+
+176
+00:12:59,321 --> 00:13:02,670
+[You-Xuan] So it shares the tutor's blind spots.
+
+177
+00:13:02,750 --> 00:13:07,750
+[You-Xuan] For example, it passed five
+tier-1 drafts that already named the fix.
+
+178
+00:13:08,009 --> 00:13:12,387
+[You-Xuan] Second, it is slow,
+about two times slower than before.
+
+179
+00:13:12,467 --> 00:13:15,131
+[You-Xuan] Third, our test is small.
+
+180
+00:13:15,211 --> 00:13:20,211
+[You-Xuan] One run per config, ten
+benchmark questions, and one grader model.
+
+181
+00:13:20,298 --> 00:13:23,705
+[You-Xuan] One question changed the whole result.
+
+182
+00:13:23,785 --> 00:13:27,020
+[You-Xuan] Fourth, the planner can still miss.
+
+183
+00:13:27,100 --> 00:13:32,100
+[You-Xuan] In one dialogue the student said new
+problem, but the tier went up instead of back to 1.
+
+184
+00:13:33,445 --> 00:13:37,937
+[You-Xuan] Fifth, the local mode
+uses a 4-bit model and no reranker.
+
+185
+00:13:38,017 --> 00:13:41,910
+[You-Xuan] We did not test that mode in the blind run.
+
+186
+00:13:43,290 --> 00:13:45,778
+[You-Xuan] What did we learn?
+
+187
+00:13:45,858 --> 00:13:50,539
+[You-Xuan] The planner and the automatic tier are the clear win.
+
+188
+00:13:50,619 --> 00:13:55,619
+[You-Xuan] Simple flags from the model,
+plus a simple rule in code, work well.
+
+189
+00:13:56,257 --> 00:13:59,247
+[You-Xuan] A judge needs clear rules.
+
+190
+00:13:59,327 --> 00:14:04,196
+[You-Xuan] A strict judge with
+wrong reasons can hurt good answers.
+
+191
+00:14:04,276 --> 00:14:09,082
+[You-Xuan] And a rewrite can add
+new errors, like a fake citation.
+
+192
+00:14:09,162 --> 00:14:14,162
+[You-Xuan] So always measure, with
+a grader from another model family.
+
+193
+00:14:14,299 --> 00:14:19,299
+[You-Xuan] For future work, we will finish
+the blind re-run of the fixed judge.
+
+194
+00:14:19,999 --> 00:14:24,999
+[You-Xuan] We plan a judge from
+another model family, such as DeepSeek.
+
+195
+00:14:25,199 --> 00:14:30,199
+[You-Xuan] We will not raise the tier when
+the student only asks for the full code again.
+
+196
+00:14:31,526 --> 00:14:36,526
+[You-Xuan] And we will check the submission
+rules with a fixed list, not with the model.
+
+197
+00:14:39,290 --> 00:14:41,196
+[You-Xuan] To sum up.
+
+198
+00:14:41,276 --> 00:14:45,289
+[You-Xuan] Our AI TA guides students one hint at a time.
+
+199
+00:14:45,369 --> 00:14:49,923
+[You-Xuan] It moves up a tier on
+its own when a student is stuck.
+
+200
+00:14:50,003 --> 00:14:55,003
+[You-Xuan] It checks every reply, with code
+and with a judge, and it shows every check.
+
+201
+00:14:55,961 --> 00:14:58,910
+[You-Xuan] Thank you for listening.
