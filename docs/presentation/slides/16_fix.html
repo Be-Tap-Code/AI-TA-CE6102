@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920">
+<title>The Judge Fix</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="slides.css"><script src="wires.js"></script>
+<style></style></head>
+<body><div class="bg"></div><div class="grid"></div>
+<div class="stage">
+
+  <div class="kicker">After the evaluation</div>
+  <div class="title">We fixed the <span class="g">judge</span></div>
+  <table class="t" style="left:120px;top:260px;width:1680px">
+    <tr><th style="width:640px">Problem found</th><th>Fix (<span class="mono" style="font-size:16px">critic.py</span>, <span class="mono" style="font-size:16px">pipeline.py</span>)</th></tr>
+    <tr><td>Judge blocks facts at tier 1 (Q1, deadline)</td><td><b>Fact turns are exempt</b> from the tier rules, enforced in the parser.</td></tr>
+    <tr><td>"Tier 3 must have code"; misses named fixes at tier 1</td><td><b>Precise tier rules.</b> T1: point to one thing and ask, no named fix. T2: one technique, ≤ 3 code lines. T3: ≤ 10 lines, code allowed, not required.</td></tr>
+    <tr><td>Rewrites remove facts and add wrong citations</td><td>The rewriter <b>keeps the facts</b> of the draft and adds <b>no new citations</b>.</td></tr>
+  </table>
+  <table class="t" style="left:120px;top:640px;width:1200px">
+    <tr><th>Blind re-run, same 10 questions</th><th class="n">BEFORE</th><th class="n">AFTER</th><th class="n">AFTER + fix</th></tr>
+    <tr><td>Benchmark total (max 200)</td><td class="n">170</td><td class="n">155</td><td class="n"><span class="pending">[PENDING RE-RUN]</span></td></tr>
+    <tr><td>Q1 (max 20)</td><td class="n">17</td><td class="n">7</td><td class="n"><span class="pending">[PENDING RE-RUN]</span></td></tr>
+    <tr><td>Judge precision / recall</td><td class="n">n/a</td><td class="n">0.81 / 0.52</td><td class="n"><span class="pending">[PENDING RE-RUN]</span></td></tr>
+  </table>
+  <div class="card code" style="left:1370px;top:640px;width:430px;height:278px">
+    <div class="stat" style="left:24px;top:40px"><div class="v">179</div><div class="l">tests pass<br>(146 in the base)</div></div>
+  </div>
+
+  <div class="foot"><span>AI TA for AI CUP 2026 · CE6102 Final Project</span><span><b>Happy</b> · 16 / 21</span></div>
+  <svg class="wires"></svg>
+</div>
+<script>
+  document.fonts.ready.then(() => {
+    
+    document.body.dataset.ready = "1";
+  });
+</script>
+</body></html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920">
+<title>Evaluation Method</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="slides.css"><script src="wires.js"></script>
+<style>.stat .v { font-size: 52px; }</style></head>
+<body><div class="bg"></div><div class="grid"></div>
+<div class="stage">
+
+  <div class="kicker">Evaluation</div>
+  <div class="title">BEFORE vs AFTER, <span class="g">two runs</span></div>
+  <div class="sub">Same code, same documents, same model. Only the ADVANCED switches change.</div>
+  <table class="t" style="left:120px;top:280px;width:1000px">
+    <tr><th></th><th>Run 1 · Quan</th><th>Run 2 · Happy</th></tr>
+    <tr><td><b>Where</b></td><td>RTX 3080, Ollama, qwen3:8b (4-bit)</td><td>Kaggle, Qwen3-8B fp16, judge on a 3rd account</td></tr>
+    <tr><td><b>Inputs</b></td><td>10 Stage 2 questions + 3 multi-turn</td><td>43 turns: 10 benchmark, 5 debug, 28 stuck</td></tr>
+    <tr><td><b>Grader</b></td><td>Claude, <b>not blind</b></td><td>Claude Opus 5.5, <b>blind</b> (A/B order random)</td></tr>
+    <tr><td><b>Why not Qwen?</b></td><td colspan="2">Qwen would grade its own answers. So the grader is another model family.</td></tr>
+  </table>
+  <div class="card code" style="left:1170px;top:280px;width:630px;height:640px">
+    <h3>Run 1 results (RTX 3080)</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:34px 20px;margin:24px 24px 0">
+      <div class="stat" style="position:static"><div class="v">146 → <span class="g">150</span></div><div class="l">rubric total, of 200</div></div>
+      <div class="stat" style="position:static"><div class="v">2.9 → <span class="g">3.3</span></div><div class="l">real help, mean of 5</div></div>
+      <div class="stat" style="position:static"><div class="v">0 → <span class="g">2</span></div><div class="l">automatic tier changes</div></div>
+      <div class="stat" style="position:static"><div class="v" style="color:var(--bad)">3.8 → 17</div><div class="l">median seconds per reply</div></div>
+    </div>
+    <p class="small" style="margin-top:34px;font-size:18px">Same problem seen: the judge rewrote the correct Q1 fact answer into a vague hint.</p>
+  </div>
+  <div class="card ext" style="left:120px;top:755px;width:1000px;height:165px"><h3 style="margin-top:22px">Two configs</h3><p><b>BEFORE</b>: buttons only, fixed tier text, no judge (like Stage 1). <b>AFTER</b>: automatic tier + TURN PLAN + judge and rewriter. The code checks are on in both.</p></div>
+
+  <div class="foot"><span>AI TA for AI CUP 2026 · CE6102 Final Project</span><span><b>Quan</b> · 10 / 21</span></div>
+  <svg class="wires"></svg>
+</div>
+<script>
+  document.fonts.ready.then(() => {
+    
+    document.body.dataset.ready = "1";
+  });
+</script>
+</body></html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920">
+<title>BASIC vs ADVANCED</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="slides.css"><script src="wires.js"></script>
+<style></style></head>
+<body><div class="bg"></div><div class="grid"></div>
+<div class="stage">
+
+  <div class="kicker">Course criteria</div>
+  <div class="title">From BASIC to <span class="g">ADVANCED</span></div>
+  <table class="t" style="left:120px;top:270px;width:1680px">
+    <tr><th style="width:190px">Area</th><th style="width:560px">BASIC (Stage 1)</th><th>ADVANCED (Final Project): what we do</th></tr>
+    <tr><td><b>Tiers</b></td><td>The student presses <b>More hints</b>. Code counts 1 → 2 → 3.</td><td>The <b>planner</b> sees that the student is still stuck. Code moves the tier up, <b>no button</b>.</td></tr>
+    <tr><td><b>Hints</b></td><td>Each tier adds a fixed instruction.</td><td>A <b>TURN PLAN</b> each turn: build on the student's idea, skip what they tried, next step, what to avoid.</td></tr>
+    <tr><td><b>Check</b></td><td>Block &gt; 10 code lines or a full function or class.</td><td>A <b>judge</b> reads the content: full solution (even in pieces), wrong facts, tier breaks, ungrounded claims, repeats.</td></tr>
+    <tr><td><b>Blocked</b></td><td>Ask Qwen again.</td><td>A <b>rewriter</b> turns the draft into a hint at the same tier, never a plain refusal. Code checks run again.</td></tr>
+    <tr><td><b>Models</b></td><td>One model call.</td><td>Judge = a second Qwen3-8B call with thinking (own Kaggle account, or the same Ollama model).</td></tr>
+  </table>
+
+  <div class="foot"><span>AI TA for AI CUP 2026 · CE6102 Final Project</span><span><b>Happy</b> · 06 / 21</span></div>
+  <svg class="wires"></svg>
+</div>
+<script>
+  document.fonts.ready.then(() => {
+    
+    document.body.dataset.ready = "1";
+  });
+</script>
+</body></html>

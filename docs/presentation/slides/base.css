@@ -1,0 +1,50 @@
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap");
+
+:root {
+  --code: #4ea8ff;
+  --model-a: #ffd34e;
+  --model-b: #c86bff;
+  --data: #3ddc97;
+  --ext: #9aa4b2;
+  --pink: #ff7ab6;
+  --text: #ffffff;
+  --muted: rgba(255, 255, 255, 0.62);
+  --faint: rgba(255, 255, 255, 0.38);
+  --card: rgba(255, 255, 255, 0.045);
+  --line: rgba(255, 255, 255, 0.11);
+}
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #030406; color: var(--text); }
+body { font-family: Inter, "Segoe UI", Arial, sans-serif; }
+.bg { position: absolute; inset: 0;
+  background:
+    radial-gradient(1100px 700px at 0% 0%, rgba(20, 60, 120, 0.45), transparent 60%),
+    radial-gradient(900px 600px at 100% 0%, rgba(10, 70, 60, 0.35), transparent 60%),
+    radial-gradient(1000px 700px at 0% 100%, rgba(60, 20, 70, 0.30), transparent 60%),
+    radial-gradient(900px 600px at 100% 100%, rgba(10, 50, 60, 0.25), transparent 60%), #030406; }
+.grid { position: absolute; inset: 0; opacity: 0.5;
+  background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+  background-size: 160px 165px; background-position: 0 87px; }
+.stage { position: absolute; inset: 0; }
+
+.kicker { position: absolute; left: 120px; top: 84px; font: 600 20px Poppins, sans-serif; letter-spacing: 4px; text-transform: uppercase;
+  background: linear-gradient(90deg, var(--model-a), #e8a9a0, var(--model-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.title { position: absolute; left: 120px; top: 120px; font: 600 50px Poppins, sans-serif; letter-spacing: -0.5px; }
+.g { background: linear-gradient(90deg, var(--model-a) 0%, #e8a9a0 45%, var(--model-b) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+.card { position: absolute; box-sizing: border-box; border-radius: 22px; background: var(--card); border: 1px solid var(--line);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,255,255,.06); backdrop-filter: blur(6px); overflow: hidden; }
+.card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--accent, var(--code)); }
+.card.code { --accent: var(--code); }
+.card.model { --accent: linear-gradient(90deg, var(--model-a), var(--model-b)); }
+.card.data { --accent: var(--data); }
+.card.ext { --accent: var(--ext); }
+.card .num { position: absolute; top: 18px; right: 20px; font: 600 16px Poppins; color: var(--faint); }
+.card h3 { margin: 28px 24px 10px; font: 600 27px Poppins, sans-serif; letter-spacing: -0.2px; }
+.card p { margin: 0 24px; font-size: 18.5px; line-height: 1.45; color: var(--muted); }
+.tag { display: inline-block; font: 500 14px Inter; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.07); color: var(--muted); margin: 12px 0 0 24px; }
+
+.legend { position: absolute; right: 120px; top: 112px; display: flex; gap: 26px; font-size: 18px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 8px; vertical-align: -1px; background: var(--c); }
+
+svg.wires { position: absolute; inset: 0; width: 1920px; height: 1080px; pointer-events: none; overflow: visible; }
+.mono { font-family: "JetBrains Mono", Consolas, monospace; }

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920">
+<title>Planner and Automatic Tiers</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="slides.css"><script src="wires.js"></script>
+<style></style></head>
+<body><div class="bg"></div><div class="grid"></div>
+<div class="stage">
+
+  <div class="kicker">ADVANCED 1 · Tiered hints</div>
+  <div class="title">The planner decides when to <span class="g">go further</span></div>
+  <div class="card model" style="left:120px;top:280px;width:820px;height:580px">
+    <h3>Planner output (real, scenario S1 turn 2)</h3>
+    <p style="margin-bottom:12px">Student: "I read your hint but I still don't get what I should look at. Hotspot F1 is still 0.04."</p>
+<div class="json" style="font-size:18.5px">{
+  <span class="k">"kind"</span>: <span class="s">"solve"</span>,
+  <span class="k">"same_problem"</span>: <span class="t">true</span>,
+  <span class="k">"stuck"</span>: <span class="t">true</span>,
+  <span class="k">"progress"</span>: <span class="f">false</span>,
+  <span class="k">"student_idea"</span>: <span class="s">"Class imbalance is causing poor hotspot F1 score"</span>,
+  <span class="k">"tried"</span>: [<span class="s">"Checked class ratio"</span>, <span class="s">"Read TA's hint"</span>],
+  <span class="k">"next_step"</span>: <span class="s">"Try class weighting or data augmentation"</span>,
+  <span class="k">"avoid"</span>: [<span class="s">"Check class ratio"</span>, <span class="s">"Class imbalance"</span>]
+}</div>
+  </div>
+  <div class="card code" style="left:990px;top:280px;width:810px;height:290px">
+    <h3>Rule in code <span class="mono" style="font-size:17px;color:var(--faint)">tiers.py: decide_state</span></h3>
+    <ul>
+      <li>same problem + stuck + no progress → <b>tier + 1</b> <span class="pill pink" style="background:rgba(255,122,182,.16);color:var(--pink)">stuck_no_progress</span></li>
+      <li>a different problem → <b>back to tier 1</b> <span class="pill blue">new_problem</span></li>
+      <li>progress or thanks → <b>same tier</b></li>
+      <li>Buttons always win. At most one step per turn.</li>
+    </ul>
+  </div>
+  <div class="card pink" style="left:990px;top:610px;width:810px;height:250px">
+    <h3>TURN PLAN in the prompt</h3>
+    <p>Build on <b>student_idea</b>, do not repeat <b>tried</b>, give <b>next_step</b>, skip <b>avoid</b>. Still stuck: "go further than last time".</p>
+  </div>
+
+  <div class="foot"><span>AI TA for AI CUP 2026 · CE6102 Final Project</span><span><b>Happy</b> · 07 / 21</span></div>
+  <svg class="wires"></svg>
+</div>
+<script>
+  document.fonts.ready.then(() => {
+    
+    document.body.dataset.ready = "1";
+  });
+</script>
+</body></html>

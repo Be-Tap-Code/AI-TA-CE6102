@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920">
+<title>Lessons and Future Work</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="slides.css"><script src="wires.js"></script>
+<style></style></head>
+<body><div class="bg"></div><div class="grid"></div>
+<div class="stage">
+
+  <div class="kicker">Lessons and next steps</div>
+  <div class="title">What we <span class="g">learned</span></div>
+  <div class="card good" style="left:120px;top:280px;width:820px;height:540px">
+    <h3>Lessons</h3>
+    <ul>
+      <li><b>The automatic tier is the clear win.</b> Simple flags from the model + a simple rule in code.</li>
+      <li><b>A judge needs clear rules.</b> A strict judge with wrong reasons hurts good answers.</li>
+      <li><b>Rewrites can add errors</b>, like a fake citation. 7 of 16 were worse.</li>
+      <li><b>The TURN PLAN helps thinking:</b> student thinking 9 vs 5 in the debug dialogue.</li>
+      <li><b>Always measure</b>, blind, with a grader from another model family.</li>
+    </ul>
+  </div>
+  <div class="card model" style="left:980px;top:280px;width:820px;height:540px">
+    <h3>Future work</h3>
+    <ul>
+      <li>Finish the <b>blind re-run</b> of the fixed judge.</li>
+      <li>A <b>judge from another model family</b> (for example DeepSeek-R1-Distill-Llama-8B).</li>
+      <li>Do not raise the tier when the student only asks for the full code again.</li>
+      <li>Tier 3: keep the first lines of the example instead of hiding all of it.</li>
+      <li>Check submission rules with a <b>fixed list</b>, not with the model.</li>
+    </ul>
+  </div>
+
+  <div class="foot"><span>AI TA for AI CUP 2026 · CE6102 Final Project</span><span><b>You-Xuan 鄭又瑄</b> · 20 / 21</span></div>
+  <svg class="wires"></svg>
+</div>
+<script>
+  document.fonts.ready.then(() => {
+    
+    document.body.dataset.ready = "1";
+  });
+</script>
+</body></html>

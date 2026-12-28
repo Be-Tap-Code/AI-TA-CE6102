@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920">
+<title>Local Mode and Extras</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="slides.css"><script src="wires.js"></script>
+<style></style></head>
+<body><div class="bg"></div><div class="grid"></div>
+<div class="stage">
+
+  <div class="kicker">Extras</div>
+  <div class="title">One PC, and every check <span class="g">visible</span></div>
+  <div class="card code" style="left:120px;top:280px;width:540px;height:640px">
+    <span class="num">01</span><h3>Ollama local mode</h3>
+    <p><code>AITA_PROVIDER=ollama</code></p>
+    <ul style="margin-top:14px">
+      <li><b>qwen3:8b</b> + <b>bge-m3</b>, no Kaggle</li>
+      <li>Tutor, planner, judge, rewriter: all local</li>
+      <li>About <b>10 of 20 GB</b> VRAM (RTX 3080)</li>
+      <li>First question: <b>116 s → 25.8 s</b> (models load at start-up)</li>
+      <li>Rewriter gets the exact code rule</li>
+    </ul>
+    <p class="small">Kaggle mode is still the default.</p>
+  </div>
+  <div class="card model" style="left:700px;top:280px;width:1100px;height:300px">
+    <span class="num">02</span><h3>Info bar under every answer</h3>
+    <div class="quote mono" style="font-size:17px;--q:var(--model-b)">Hint 2/3 (auto: still stuck) &nbsp;| &nbsp;Output check: passed first try &nbsp;| &nbsp;Judge: rewritten as a hint &nbsp;| &nbsp;61.5s · qwen3:8b · thinking<br>Sources: S1 Evaluation rules (0.71) · S2 Submission format (0.64)</div>
+    <p class="small">Tier and why, checks, judge verdict, time, model, sources with scores. Saved with the message. EN, VI, 繁中. <i>Example layout.</i></p>
+  </div>
+  <div class="card data" style="left:700px;top:620px;width:1100px;height:300px">
+    <span class="num">03</span><h3>Blocked-draft log</h3>
+    <div class="quote mono" style="font-size:16.5px;--q:var(--data)">--- attempt 1 blocked by output_check: too_much_code:33&gt;10, complete_definition<br>--- attempt 2 blocked by critic: tier_violation<br>+++ shown to the student: ...</div>
+    <p class="small"><code>blocked_attempts</code> in every log record · viewer: <code>backend/scripts/show_blocked.py</code> · ideas from 鄭又瑄</p>
+  </div>
+
+  <div class="foot"><span>AI TA for AI CUP 2026 · CE6102 Final Project</span><span><b>Quan</b> · 09 / 21</span></div>
+  <svg class="wires"></svg>
+</div>
+<script>
+  document.fonts.ready.then(() => {
+    
+    document.body.dataset.ready = "1";
+  });
+</script>
+</body></html>

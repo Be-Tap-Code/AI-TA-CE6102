@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920">
+<title>Project Goal</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="slides.css"><script src="wires.js"></script>
+<style></style></head>
+<body><div class="bg"></div><div class="grid"></div>
+<div class="stage">
+
+  <style>.card p { font-size: 25px; } .card ul { font-size: 25px; }</style>
+  <div class="kicker">The goal</div>
+  <div class="title">Help students <span class="g">learn</span>, not copy</div>
+  <div class="card data" style="left:120px;top:290px;width:700px;height:560px">
+    <h3>AI CUP 2026</h3>
+    <p style="color:var(--text);font-size:22px">Solar Panel Defect Detection and Root Cause Analysis</p>
+    <ul style="margin-top:20px">
+      <li>Find <b>hotspots</b> in IR images and <b>cracks</b> in EO images</li>
+      <li>Write a short <b>reason</b> for each defect, in Traditional Chinese</li>
+      <li>Score = <span class="mono">0.7 × F1_TIoU + 0.3 × F1_TEXT</span></li>
+      <li>Few-shot learning, data generation, multimodal VLMs</li>
+    </ul>
+  </div>
+  <div class="card code" style="left:870px;top:290px;width:440px;height:260px"><span class="num">01</span><h3>Student's idea first</h3><p>The TA asks what the student thinks and what they tried.</p></div>
+  <div class="card model" style="left:1350px;top:290px;width:450px;height:260px"><span class="num">02</span><h3>One hint at a time</h3><p>Three tiers: direction, specific hint, short example (≤ 10 lines).</p></div>
+  <div class="card data" style="left:870px;top:590px;width:440px;height:260px"><span class="num">03</span><h3>Official sources</h3><p>RAG over the AI CUP documents. Facts come with a citation [S#].</p></div>
+  <div class="card pink" style="left:1350px;top:590px;width:450px;height:260px"><span class="num">04</span><h3>Every reply checked</h3><p>Code rules and a judge, before the student sees it. Every turn goes into a hash-chained log.</p></div>
+
+  <div class="foot"><span>AI TA for AI CUP 2026 · CE6102 Final Project</span><span><b>Ai-Zhen 吳艾真</b> · 03 / 21</span></div>
+  <svg class="wires"></svg>
+</div>
+<script>
+  document.fonts.ready.then(() => {
+    
+    document.body.dataset.ready = "1";
+  });
+</script>
+</body></html>

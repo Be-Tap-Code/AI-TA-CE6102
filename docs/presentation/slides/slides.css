@@ -1,0 +1,70 @@
+/* Extra pieces for the final-presentation slides, on top of base.css (same tokens, same look). */
+:root { --good: #3ddc97; --bad: #ff7a7a; --before: #7d8794; --after: #4ea8ff; }
+
+.sub { position: absolute; left: 120px; top: 196px; font-size: 24px; color: var(--muted); max-width: 1500px; line-height: 1.4; }
+.foot { position: absolute; left: 120px; right: 120px; bottom: 34px; display: flex; justify-content: space-between; font-size: 16px; color: var(--faint); letter-spacing: .3px; }
+.foot b { color: var(--muted); font-weight: 500; }
+
+.card.pink { --accent: var(--pink); }
+.card.good { --accent: var(--good); }
+.card.bad { --accent: var(--bad); }
+.card ul { margin: 6px 24px 0 24px; padding-left: 22px; font-size: 19px; line-height: 1.5; color: var(--muted); }
+.card ul li { margin: 4px 0; }
+.card ul li b, .card p b { color: var(--text); font-weight: 600; }
+.card .small { font-size: 16px; color: var(--faint); margin: 10px 24px 0; }
+.mono, code { font-family: "JetBrains Mono", Consolas, monospace; }
+code { font-size: .9em; background: rgba(255,255,255,.07); padding: 1px 7px; border-radius: 6px; color: #dfe6ef; }
+
+/* table */
+table.t { position: absolute; border-collapse: separate; border-spacing: 0; font-size: 21px; color: var(--muted);
+  background: var(--card); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+table.t th { text-align: left; font: 600 18px Poppins, sans-serif; color: var(--text); letter-spacing: .5px; padding: 18px 24px; background: rgba(255,255,255,.05); border-bottom: 1px solid var(--line); }
+table.t td { padding: 15px 24px; border-bottom: 1px solid rgba(255,255,255,.06); vertical-align: top; line-height: 1.4; }
+table.t tr:last-child td { border-bottom: 0; }
+table.t td.n, table.t th.n { text-align: right; font-variant-numeric: tabular-nums; }
+table.t td b { color: var(--text); font-weight: 600; }
+table.t tr.total td { background: rgba(255,255,255,.04); color: var(--text); font-weight: 600; }
+.pending { color: var(--model-a); font: 500 17px "JetBrains Mono", monospace; white-space: nowrap; }
+.up { color: var(--good); } .down { color: var(--bad); }
+
+/* big numbers */
+.stat { position: absolute; box-sizing: border-box; }
+.stat .v { font: 600 76px Poppins, sans-serif; letter-spacing: -1px; line-height: 1; }
+.stat .l { font-size: 20px; color: var(--muted); margin-top: 10px; line-height: 1.35; }
+
+/* horizontal bars */
+.bars { position: absolute; }
+.bar-row { display: grid; grid-template-columns: var(--lw, 300px) 1fr; align-items: center; column-gap: 24px; margin: 0 0 14px; }
+.bar-row .lab { font-size: 20px; color: var(--muted); text-align: right; }
+.bar-row .track { position: relative; height: 34px; }
+.bar { position: absolute; left: 0; top: 0; height: 100%; border-radius: 0 6px 6px 0; display: flex; align-items: center; }
+.bar span { position: absolute; left: calc(100% + 12px); font: 600 20px Inter; color: var(--text); white-space: nowrap; }
+.bar.before { background: var(--before); }
+.bar.after { background: var(--after); }
+.bar.hl { background: linear-gradient(90deg, var(--model-a), var(--model-b)); }
+.group { margin-bottom: 30px; }
+.group .gt { font: 600 22px Poppins; margin: 0 0 12px; }
+.chartlegend { position: absolute; display: flex; gap: 28px; font-size: 18px; color: var(--muted); }
+.chartlegend span::before { content: ""; display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 8px; vertical-align: -1px; background: var(--c); }
+
+.quote { margin: 8px 24px 0; padding: 14px 18px; border-left: 3px solid var(--q, rgba(255,255,255,.3)); background: rgba(255,255,255,.035); border-radius: 0 12px 12px 0;
+  font-size: 19px; line-height: 1.5; color: #e7ecf2; }
+.pill { display: inline-block; font: 600 15px Inter; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--text); }
+.pill.good { background: rgba(61,220,151,.16); color: var(--good); }
+.pill.bad { background: rgba(255,122,122,.16); color: var(--bad); }
+.pill.blue { background: rgba(78,168,255,.16); color: var(--code); }
+.pill.purple { background: rgba(200,107,255,.18); color: #d9a3ff; }
+.pill.orange { background: rgba(255,170,80,.16); color: #ffb366; }
+.json { margin: 4px 24px 0; font: 400 18px/1.55 "JetBrains Mono", monospace; color: #cfd8e3; white-space: pre; }
+.json .k { color: var(--code); } .json .s { color: var(--data); } .json .t { color: var(--model-a); } .json .f { color: var(--pink); }
+
+/* slide-size type: larger than the video stills, because these are read on their own */
+.card h3 { font-size: 31px; margin-top: 30px; }
+.card p { font-size: 23px; line-height: 1.5; }
+.card ul { font-size: 24px; line-height: 1.5; }
+.card ul li { margin: 8px 0; }
+.card .small { font-size: 19px; }
+.json { font-size: 21px; }
+table.t { font-size: 23px; }
+table.t th { font-size: 20px; }
+.quote { font-size: 21px; }

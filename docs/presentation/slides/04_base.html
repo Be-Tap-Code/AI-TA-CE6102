@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920">
+<title>Base Choice</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="slides.css"><script src="wires.js"></script>
+<style></style></head>
+<body><div class="bg"></div><div class="grid"></div>
+<div class="stage">
+
+  <div class="kicker">Base choice</div>
+  <div class="title">We built on <span class="g">Happy's</span> AI TA</div>
+  <div class="sub">Stage 1 benchmark: the same 10 questions, graded with one rubric (max 200).</div>
+  <div class="bars" style="left:120px;top:330px;width:1000px">
+    <div class="bar-row" style="--lw:220px"><div class="lab">Happy's AI TA</div><div class="track"><div class="bar hl" style="width:547px"><span>171</span></div></div></div>
+<div class="bar-row" style="--lw:220px"><div class="lab">GPT-6</div><div class="track"><div class="bar before" style="width:451px"><span>141</span></div></div></div>
+<div class="bar-row" style="--lw:220px"><div class="lab">Sonnet 5.5</div><div class="track"><div class="bar before" style="width:432px"><span>135</span></div></div></div>
+  </div>
+  <div class="chartlegend" style="left:364px;top:500px"><span style="--c:linear-gradient(90deg,var(--model-a),var(--model-b))">our base</span><span style="--c:var(--before)">general chatbots</span></div>
+  <div class="card model" style="left:120px;top:590px;width:520px;height:270px"><h3>ADVANCED parts in code</h3><ul><li>Planner</li><li>Automatic tiers</li><li>Judge (critic) + rewriter</li></ul></div>
+  <div class="card code" style="left:680px;top:590px;width:520px;height:270px"><h3>Tested</h3><ul><li><b>146 tests</b> in the base</li><li>Now <b>179 tests</b> after the judge fix</li><li>No full solutions in the benchmark</li></ul></div>
+  <div class="card data" style="left:1240px;top:590px;width:560px;height:270px"><h3>Honest log</h3><ul><li>One JSON record per turn</li><li>SHA-256 hash chain</li><li>"Verify log" finds any change</li></ul></div>
+  <div class="card ext" style="left:1240px;top:290px;width:560px;height:250px"><h3>Source</h3><p>Stage 1 benchmark grades:<br><span class="mono" style="font-size:17px">eval/benchmark/GRADES.md</span></p><p style="margin-top:12px">Full history kept in the team repo.</p></div>
+
+  <div class="foot"><span>AI TA for AI CUP 2026 · CE6102 Final Project</span><span><b>Ai-Zhen 吳艾真</b> · 04 / 21</span></div>
+  <svg class="wires"></svg>
+</div>
+<script>
+  document.fonts.ready.then(() => {
+    
+    document.body.dataset.ready = "1";
+  });
+</script>
+</body></html>

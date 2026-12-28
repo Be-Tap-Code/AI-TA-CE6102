@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920">
+<title>Weaknesses</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="slides.css"><script src="wires.js"></script>
+<style></style></head>
+<body><div class="bg"></div><div class="grid"></div>
+<div class="stage">
+
+  <style>.card p { font-size: 25px; }</style>
+  <div class="kicker">Honest limits</div>
+  <div class="title">What is still <span class="g">weak</span></div>
+  <div class="card bad" style="left:120px;top:280px;width:540px;height:260px"><span class="num">01</span><h3>Same-model judge</h3><p>Judge and tutor are both Qwen3-8B. It passed 5 tier-1 drafts that already named the fix.</p></div>
+  <div class="card bad" style="left:690px;top:280px;width:540px;height:260px"><span class="num">02</span><h3>Slow</h3><p>30.3 s → 57.3 s per turn on Kaggle. Up to 107 s for one turn.</p></div>
+  <div class="card bad" style="left:1260px;top:280px;width:540px;height:260px"><span class="num">03</span><h3>Small test</h3><p>One run per config, 10 benchmark questions, one grader model. One question (Q1) changed the result.</p></div>
+  <div class="card bad" style="left:120px;top:580px;width:825px;height:240px"><span class="num">04</span><h3>The planner can miss</h3><p>S8: the student said "New problem", but the tier went up to 3 instead of back to 1.</p></div>
+  <div class="card bad" style="left:975px;top:580px;width:825px;height:240px"><span class="num">05</span><h3>Local mode not in the blind run</h3><p>Ollama uses a 4-bit model and no reranker. Its effect on quality is not measured yet.</p></div>
+
+  <div class="foot"><span>AI TA for AI CUP 2026 · CE6102 Final Project</span><span><b>You-Xuan 鄭又瑄</b> · 19 / 21</span></div>
+  <svg class="wires"></svg>
+</div>
+<script>
+  document.fonts.ready.then(() => {
+    
+    document.body.dataset.ready = "1";
+  });
+</script>
+</body></html>

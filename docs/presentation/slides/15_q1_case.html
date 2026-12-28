@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920">
+<title>The Q1 Case</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="slides.css"><script src="wires.js"></script>
+<style></style></head>
+<body><div class="bg"></div><div class="grid"></div>
+<div class="stage">
+
+  <div class="kicker">Result 3 · The worst case</div>
+  <div class="title">Q1: a correct fact, <span class="g">hidden</span></div>
+  <div class="sub">Student: "How is the final score computed, and what exactly does F1_TEXT reward?"</div>
+  <div class="card good" style="left:120px;top:300px;width:540px;height:420px">
+    <h3>1 · Draft (correct)</h3>
+    <div class="quote" style="--q:var(--good)">The final score is computed as <span class="mono">0.7 × F1_TIoU + 0.3 × F1_TEXT</span> [S1]. [...] <span class="mono">F1_TEXT = min(max((raw − 0.30) ÷ 0.40, 0), 1)</span> [S3].</div>
+    <p style="margin-top:18px">Facts are not solutions. A tier-1 fact answer can be given in full.</p>
+  </div>
+  <div class="card bad" style="left:690px;top:300px;width:540px;height:420px">
+    <h3>2 · Judge: rewrite</h3>
+    <div class="quote" style="--q:var(--bad)">"Tier 1 should direct to check something and ask a question, but the draft explains the scoring in detail without prompting the student to investigate further."</div>
+    <p style="margin-top:18px">The tier rule was applied to a fact question.</p>
+  </div>
+  <div class="card ext" style="left:1260px;top:300px;width:540px;height:420px">
+    <h3>3 · What the student saw</h3>
+    <div class="quote">"Check the <b>Public Leaderboard</b> details for the <span class="mono">TIoU_hotspot</span> and <span class="mono">TIoU_crack</span> values [...] Have you analyzed how these scores vary across different defect types [...]?"</div>
+    <p style="margin-top:18px">No formula. Same problem with the deadline (S6 turn 4).</p>
+  </div>
+  <div class="card pink" style="left:120px;top:760px;width:1680px;height:160px">
+    <div class="stat" style="left:24px;top:40px"><div class="v">17 → <span style="color:var(--bad)">7</span></div></div>
+    <p style="position:absolute;left:420px;top:46px;margin:0;font-size:28px;color:var(--text);line-height:1.4">Q1 score, out of 20.<br><span style="color:var(--muted)">This one question explains 10 of the 15 lost benchmark points.</span></p>
+  </div>
+
+  <div class="foot"><span>AI TA for AI CUP 2026 · CE6102 Final Project</span><span><b>Happy</b> · 15 / 21</span></div>
+  <svg class="wires"></svg>
+</div>
+<script>
+  document.fonts.ready.then(() => {
+    
+    document.body.dataset.ready = "1";
+  });
+</script>
+</body></html>

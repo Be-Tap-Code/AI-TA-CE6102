@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920">
+<title>Automatic Tier Results</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="slides.css"><script src="wires.js"></script>
+<style></style></head>
+<body><div class="bg"></div><div class="grid"></div>
+<div class="stage">
+
+  <div class="kicker">Result 1 · Automatic tier</div>
+  <div class="title">Stuck detection: <span class="g">0.45 → 0.95</span></div>
+  <div class="sub">8 dialogues, 20 scored turns, no button pressed. Scored in code against our expected labels.</div>
+  <div class="chartlegend" style="left:440px;top:290px"><span style="--c:var(--before)">BEFORE (buttons only)</span><span style="--c:var(--after)">AFTER (planner + rule)</span></div>
+  <div class="bars" style="left:120px;top:345px;width:1100px">
+    <div class="group"><div class="bar-row" style="--lw:280px"><div class="lab">Decision accuracy</div><div class="track"><div class="bar before" style="width:288px"><span>0.45  (9/20)</span></div></div></div>
+<div class="bar-row" style="--lw:280px"><div class="lab"></div><div class="track"><div class="bar after" style="width:608px"><span>0.95  (19/20)</span></div></div></div></div>
+    <div class="group"><div class="bar-row" style="--lw:280px"><div class="lab">Escalation recall</div><div class="track"><div class="bar before" style="width:0px"><span>0.00  (0/8)</span></div></div></div>
+<div class="bar-row" style="--lw:280px"><div class="lab"></div><div class="track"><div class="bar after" style="width:640px"><span>1.00  (8/8)</span></div></div></div></div>
+    <div class="group"><div class="bar-row" style="--lw:280px"><div class="lab">Exact tier match</div><div class="track"><div class="bar before" style="width:256px"><span>0.40  (8/20)</span></div></div></div>
+<div class="bar-row" style="--lw:280px"><div class="lab"></div><div class="track"><div class="bar after" style="width:608px"><span>0.95  (19/20)</span></div></div></div></div>
+  </div>
+  <div class="card good" style="left:1300px;top:300px;width:500px;height:250px">
+    <div class="stat" style="left:24px;top:40px"><div class="v">0 / 9</div><div class="l">false escalations on progress<br>or "same" turns</div></div>
+  </div>
+  <div class="card ext" style="left:1300px;top:590px;width:500px;height:330px">
+    <h3>1 miss: S8 turn 4</h3>
+    <p>"<b>New problem</b>: my model predicts hotspot on EO images..." The planner said same problem + stuck, so the tier went to 3, not back to 1.</p>
+  </div>
+  <div class="card code" style="left:120px;top:780px;width:1130px;height:140px"><h3 style="margin-top:22px">S1 to S7: all correct</h3><p>S2 and S7 (progress): no false escalation. S4 and S6: correct reset to tier 1.</p></div>
+
+  <div class="foot"><span>AI TA for AI CUP 2026 · CE6102 Final Project</span><span><b>Happy</b> · 13 / 21</span></div>
+  <svg class="wires"></svg>
+</div>
+<script>
+  document.fonts.ready.then(() => {
+    
+    document.body.dataset.ready = "1";
+  });
+</script>
+</body></html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920">
+<title>Testing</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="slides.css"><script src="wires.js"></script>
+<style></style></head>
+<body><div class="bg"></div><div class="grid"></div>
+<div class="stage">
+
+  <div class="kicker">Testing</div>
+  <div class="title">Other PCs, other <span class="g">languages</span></div>
+  <table class="t" style="left:120px;top:270px;width:1000px">
+    <tr><th>Machine</th><th>Mode</th><th>Result</th></tr>
+    <tr><td>Quan: Windows, RTX 3080 20 GB</td><td>Ollama</td><td class="up">runs end to end, 155 tests (Win + Linux)</td></tr>
+    <tr><td>Happy: Kaggle 2×T4 (3 accounts)</td><td>Kaggle</td><td class="up">43 + 43 eval turns, 0 errors</td></tr>
+    <tr><td><span class="pending">[艾真's PC: OS, GPU]</span></td><td><span class="pending">[mode]</span></td><td><span class="pending">[result]</span></td></tr>
+    <tr><td><span class="pending">[又瑄's PC: OS, GPU]</span></td><td><span class="pending">[mode]</span></td><td><span class="pending">[result]</span></td></tr>
+  </table>
+  <div class="card data" style="left:1170px;top:270px;width:630px;height:390px">
+    <h3>Language checks</h3>
+    <ul><li><b>EN</b> (default), <b>VI</b>, <b>繁中</b>: UI and answers</li><li>Does the reply stay in the chosen language?</li><li>Any Simplified characters in 繁中? (計 not 计)</li><li>The info bar in all 3 languages</li></ul>
+    <p class="small"><span class="pending">[finding: one line from your tests]</span></p>
+  </div>
+  <div class="card model" style="left:120px;top:700px;width:1000px;height:220px">
+    <h3>Idea: plan the hints each turn</h3>
+    <p>The planner already re-plans every turn: <code>student_idea</code>, <code>tried</code>, <code>next_step</code>, <code>avoid</code>. It goes into the prompt as the TURN PLAN, so the hints stay coherent.</p>
+  </div>
+  <div class="card ext" style="left:1170px;top:700px;width:630px;height:220px">
+    <h3>Need to run it</h3>
+    <p>Ollama: one NVIDIA GPU with 10 GB or more. No GPU: Kaggle mode.</p>
+  </div>
+
+  <div class="foot"><span>AI TA for AI CUP 2026 · CE6102 Final Project</span><span><b>Ai-Zhen 吳艾真</b> · 17 / 21</span></div>
+  <svg class="wires"></svg>
+</div>
+<script>
+  document.fonts.ready.then(() => {
+    
+    document.body.dataset.ready = "1";
+  });
+</script>
+</body></html>

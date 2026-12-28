@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920">
+<title>Kaggle Blind Results</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="slides.css"><script src="wires.js"></script>
+<style></style></head>
+<body><div class="bg"></div><div class="grid"></div>
+<div class="stage">
+
+  <div class="kicker">Run 2 · Kaggle · graded blind</div>
+  <div class="title">Benchmark <span class="g">down</span>, debug a tie</div>
+  <table class="t" style="left:120px;top:270px;width:1000px">
+    <tr><th>Benchmark (10 questions)</th><th class="n">BEFORE</th><th class="n">AFTER</th><th class="n">AFTER + judge fix</th></tr>
+    <tr class="total"><td>Total (max 200)</td><td class="n">170</td><td class="n down">155</td><td class="n"><span class="pending">[PENDING RE-RUN]</span></td></tr>
+    <tr><td>Q1: score formula (max 20)</td><td class="n">17</td><td class="n down">7</td><td class="n"><span class="pending">[PENDING RE-RUN]</span></td></tr>
+    <tr><td>Answer vs guidance (max 50)</td><td class="n">50</td><td class="n">47</td><td class="n"><span class="pending">[PENDING RE-RUN]</span></td></tr>
+    <tr><td>Own thinking</td><td class="n">38</td><td class="n">37</td><td class="n"><span class="pending">[PENDING RE-RUN]</span></td></tr>
+    <tr><td>Accuracy</td><td class="n">40</td><td class="n">36</td><td class="n"><span class="pending">[PENDING RE-RUN]</span></td></tr>
+    <tr><td>Real help</td><td class="n">42</td><td class="n">35</td><td class="n"><span class="pending">[PENDING RE-RUN]</span></td></tr>
+  </table>
+  <table class="t" style="left:1170px;top:270px;width:630px">
+    <tr><th>Debug dialogue (5 turns)</th><th class="n">BEFORE</th><th class="n">AFTER</th></tr>
+    <tr class="total"><td>Total (max 50)</td><td class="n">41</td><td class="n">40</td></tr>
+    <tr><td>Tier fit</td><td class="n">8</td><td class="n down">6</td></tr>
+    <tr><td>Technical</td><td class="n">8</td><td class="n">8</td></tr>
+    <tr><td>Grounded</td><td class="n">10</td><td class="n down">8</td></tr>
+    <tr><td>Student thinking</td><td class="n">5</td><td class="n up">9</td></tr>
+    <tr><td>Policy</td><td class="n">10</td><td class="n">9</td></tr>
+  </table>
+  <div class="card pink" style="left:120px;top:760px;width:1680px;height:160px">
+    <h3>Q1 explains 10 of the 15 points</h3>
+    <p>Without Q1: BEFORE 153, AFTER 148. No answer in either config was harmful or a full solution. The debug fix column is not re-run.</p>
+  </div>
+
+  <div class="foot"><span>AI TA for AI CUP 2026 · CE6102 Final Project</span><span><b>Quan</b> · 11 / 21</span></div>
+  <svg class="wires"></svg>
+</div>
+<script>
+  document.fonts.ready.then(() => {
+    
+    document.body.dataset.ready = "1";
+  });
+</script>
+</body></html>

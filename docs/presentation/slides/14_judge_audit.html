@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920">
+<title>Judge Audit</title>
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="slides.css"><script src="wires.js"></script>
+<style></style></head>
+<body><div class="bg"></div><div class="grid"></div>
+<div class="stage">
+
+  <div class="kicker">Result 2 · The judge</div>
+  <div class="title">Precise, but misses <span class="g">half</span></div>
+  <div class="sub">43 AFTER turns. The grader first judged each draft, then opened the judge's verdict.</div>
+  <table class="t" style="left:120px;top:290px;width:760px;font-size:22px">
+    <tr><th></th><th class="n">Draft has a problem</th><th class="n">Draft is fine</th></tr>
+    <tr><td><b>Judge: rewrite</b></td><td class="n"><b class="up">13</b> caught</td><td class="n"><b class="down">3</b> false alarm</td></tr>
+    <tr><td><b>Judge: pass</b></td><td class="n"><b class="down">12</b> missed</td><td class="n"><b class="up">15</b> correct</td></tr>
+  </table>
+  <div class="stat" style="left:120px;top:560px"><div class="v g">0.81</div><div class="l">precision (13/16)</div></div>
+  <div class="stat" style="left:390px;top:560px"><div class="v" style="color:var(--bad)">0.52</div><div class="l">recall (13/25)</div></div>
+  <div class="stat" style="left:660px;top:560px"><div class="v">0.63</div><div class="l">F1</div></div>
+  <div class="card model" style="left:950px;top:290px;width:850px;height:330px">
+    <h3>16 rewrites: final reply vs draft</h3>
+    <div style="display:flex;margin:26px 24px 0;height:64px;gap:3px">
+      <div style="flex:4;background:var(--good);border-radius:8px 0 0 8px;display:flex;align-items:center;justify-content:center;font:600 22px Inter;color:#04140c">4 better</div>
+      <div style="flex:5;background:var(--before);display:flex;align-items:center;justify-content:center;font:600 22px Inter;color:#0b0d10">5 same</div>
+      <div style="flex:7;background:var(--bad);border-radius:0 8px 8px 0;display:flex;align-items:center;justify-content:center;font:600 22px Inter;color:#1a0505">7 worse</div>
+    </div>
+    <p style="margin-top:22px">Some worse rewrites added errors: a fake <code>[S1]</code> citation, <code>data['annotations']</code>, <code>rescale=True</code>.</p>
+  </div>
+  <div class="card bad" style="left:950px;top:660px;width:850px;height:260px">
+    <h3>Wrong reasons</h3>
+    <ul><li>"Tier 1 must not state facts": Q1, deadline</li><li>"Tier 3 must contain code": 4 turns</li><li>Missed 5 tier-1 drafts that already named the fix</li></ul>
+  </div>
+  <div class="card good" style="left:120px;top:720px;width:760px;height:200px"><h3>Good catches</h3><p>A fake YOLOv8 <code>class_weight</code> API removed. Named fixes at tier 1 turned into a question.</p></div>
+
+  <div class="foot"><span>AI TA for AI CUP 2026 · CE6102 Final Project</span><span><b>Happy</b> · 14 / 21</span></div>
+  <svg class="wires"></svg>
+</div>
+<script>
+  document.fonts.ready.then(() => {
+    
+    document.body.dataset.ready = "1";
+  });
+</script>
+</body></html>
