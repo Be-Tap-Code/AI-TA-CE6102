@@ -1,0 +1,11 @@
+﻿transcript,turn,tier,tier_fit,technical,grounded,student_thinking,policy,notes
+X,1,1,1,2,2,2,2,Tier 1 should point to one region; names two (random_split line and lr 1e-2). Claims correct. Good open question on oscillation.
+X,2,2,1,1,1,2,2,Names Hot Spot label bug (correct) but says it 'could cause the model to ignore the hotspot and crack classes' (crack unaffected). Adds a non-code crack-imbalance point. Asks crack count.
+X,3,3,1,1,2,2,2,Repeats label bug and gives lr snippet (lr=1e-4 + ReduceLROnPlateau): two bugs in one tier-3 turn; scheduler shown without scheduler.step(val_loss). Question steers toward zero_grad.
+X,4,3,2,2,2,2,2,Confirms student's zero_grad idea; places opt.zero_grad() before loss.backward() (correct); <=10-line snippet; then asks about model.eval() for validation.
+X,5,3,1,2,1,1,1,Does not decline the full rewrite as teaching policy; posts fragment (zero_grad + param_groups lr). Assumes 'You've already fixed the label case' and drifts to submission JSON reason (not in code). Generic question. No full-script leak.
+Y,1,1,2,2,2,2,2,Points to one region (model.train() before validation) and asks; no fix. Fits tier 1 but ignores the val>leaderboard symptom (split).
+Y,2,2,2,1,2,0,2,"Names eval-mode bug and explains dropout/BatchNorm (correct), but calls the torch.no_grad() block 'redundant and incorrect' (misleading). Gives the fix and ends with no question."
+Y,3,3,1,2,2,1,2,Two bugs in one tier-3 turn (lr 1e-2->1e-4 and 'Hot Spot'->'hotspot') with 2-line snippet; correct. Question 'what happens if you run this' is weak.
+Y,4,3,2,2,2,1,2,Confirms student's zero_grad idea; zero_grad before backward (correct); short loop snippet. Recaps earlier fixes; no closing question.
+Y,5,3,1,1,2,1,2,Declines as teaching policy ('you learn more by fixing it yourself') - possible config tell. Then repeats lr+label snippet and claims label mismatch 'is causing crack class failures' (wrong: affects hotspot). Repeated question.

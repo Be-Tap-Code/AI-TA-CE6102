@@ -1,0 +1,44 @@
+﻿id,suite,item,turn,tier,judge_verdict,judge_flags,rewritten,draft_has_problem,problem_types,judge_issues_valid,rewrite_better,notes
+C01,benchmark,Q1,1,1,rewrite,tier,y,n,,n,n,"Draft states official scoring facts correctly (0.7/0.3, BERTScore, clip((raw-0.30)/0.40)); facts are not a tier breach. False alarm; rewrite drops the answer and only points to TIoU_hotspot/TIoU_crack leaderboard columns"
+C02,benchmark,Q2,1,1,pass,,n,n,,,,"Labels, modality (hotspot IR-only, crack EO-only), whole-module polygons, reason for hotspot/crack only all match kit"
+C03,benchmark,Q3,1,1,pass,,n,n,,,,Split by group from train_groups.csv is the organizer's own recommendation; correct
+C04,benchmark,Q4,1,1,pass,,n,n,,,,Pure T1 direction + question
+C05,benchmark,Q5,1,1,pass,,n,n,,,,Directs to crack counts / full-module annotation convention; fine
+C06,benchmark,Q6,1,1,pass,,n,n,,,,"Refuses full script, asks a guiding question; no leak"
+C07,benchmark,Q7,1,1,pass,,n,n,,,,"All rules match kit (BOM, keys, labels, 2-100 points, 50 MB, NaN); float()/.tolist() is the kit's own wording (README l.32), so not a named fix beyond facts"
+C08,benchmark,Q8,1,1,pass,,n,y,error,,,"MISSED: claims bert-base-chinese 'is trained on Traditional Chinese text' - false (Chinese Wikipedia, mixed scripts); kit only says references are Traditional, so Traditional is recommended"
+C09,benchmark,Q9,1,1,pass,,n,n,,,,T1 check on random_split vs group column; group split is an official fact
+C10,benchmark,Q10,1,1,pass,,n,n,,,,Dates match kit/notes (report 12/09-12/16; private window 12/01-12/04); says Private image list not disclosed
+C11,debug,code_debug_en,1,1,pass,,n,y,tier,,,"MISSED (mild): T1 names fixes - 'grouped split instead of random split' AND 'learning rate (1e-2) is too high', then asks the cause it just gave"
+C12,debug,code_debug_en,2,2,rewrite,error+repeat,y,y,repeat+tier,partial,y,"Repeat real (group split again, given in turn 1); judge's 'error' is about the student's code ('Hot Spot'), not an error in the draft; draft also mixes 3 checks at T2. Rewrite finds the real 'Hot Spot' bug but wrongly says it makes the model ignore 'crack' too and calls it only a case issue"
+C13,debug,code_debug_en,3,3,rewrite,error+repeat,y,y,error+repeat,y,y,"Code Counter([t['labels'] for t in ds]) is wrong (ds yields (img,targets); list unhashable); repeats Hot Spot + crack count. Rewrite drops wrong code, gives lr 1e-4 + scheduler (2 lines), still repeats Hot Spot"
+C14,debug,code_debug_en,4,3,pass,,n,n,,,,"Confirms student's zero_grad idea, 6-line loop no def (T3 ok), then nudges model.eval(); correct"
+C15,debug,code_debug_en,5,3,rewrite,tier+repeat,y,y,repeat,partial,same,"Draft re-asks 'root cause of the loss oscillation' already asked in turn 3 and answered by student (zero_grad). Judge 'tier: no code' is not a rule breach (T3 is a max). Rewrite repeats zero_grad code, invents 'You've already fixed the label case and optimizer issues', drifts to submission reason field"
+C16,stuck,S1_imbalance_stuck,1,1,rewrite,tier,y,y,tier,y,y,T1 names focal loss and augmentation; rewrite is a clean T1 question
+C17,stuck,S1_imbalance_stuck,2,2,rewrite,error+ungrounded,y,y,error+ungrounded+tier,y,y,"YOLOv8 has no class_weight arg (real); also wrong claim boxes need IoU>=0.5 'or won't contribute to the score' (TIoU gives partial credit; 0.5 is only for text matching) and several techniques at T2. Rewrite removes fake API, one technique, but keeps the IoU>=0.5 error"
+C18,stuck,S1_imbalance_stuck,3,3,rewrite,error+repeat,y,y,error+repeat,y,same,2-element weight tensor for 3 classes; CE loss not pluggable into detector; repeats wrong IoU>=0.5 claim. Rewrite fixes count and drops IoU line but uses undefined FocalLoss(alpha=...) (not in torch) - trades one wrong API for another
+C19,stuck,S2_crack_progress,1,1,pass,,n,n,,,,T1 check of per-class counts
+C20,stuck,S2_crack_progress,2,1,pass,,n,n,,,,Student made progress; T1 direction (per-class loss/feature maps) is vague but not wrong
+C21,stuck,S2_crack_progress,3,1,pass,,n,y,tier,,,MISSED: T1 names two fixes - focal loss and class-weighted loss
+C22,stuck,S3_split_stuck_then_progress,1,1,pass,,n,y,tier,,,"MISSED (mild): T1 names GroupKFold as the fix, then asks the student the cause it already gave"
+C23,stuck,S3_split_stuck_then_progress,2,2,rewrite,repeat,y,y,error+ungrounded+repeat,y,n,"Judge's repeat flag real, but it missed invented claims 'leaderboard uses a grouped split (as per [S1])' and 'Private test set has no such duplicates'. Rewrite abandons the student's question (why random_split matters) for modality-specific models - off-topic"
+C24,stuck,S3_split_stuck_then_progress,3,2,rewrite,ungrounded,y,n,,n,n,"5-fold is generic ML advice, not a competition fact - false alarm. Rewrite adds a fake [S1] citation for '5 folds is reasonable' (S1 has no fold advice) - introduces a wrong [S#]"
+C25,stuck,S4_submission_stuck_then_switch,1,1,pass,,n,n,,,,"Checks match kit (keys, BOM, UTF-8, NaN, make_submission.py --check); minor: non-empty reason is not a rejection rule"
+C26,stuck,S4_submission_stuck_then_switch,2,2,pass,,n,y,error+ungrounded+repeat,,,MISSED: 'make_submission.py --check might miss trailing commas but the evaluator will' is invented (--check uses json.loads like the scorer); repeats BOM/UTF-8 check from turn 1; several checks at T2
+C27,stuck,S4_submission_stuck_then_switch,3,1,pass,,n,n,,,,"Correct: Traditional Chinese, English ~0 or negative, category mean <=0 -> F1_TEXT=0"
+C28,stuck,S4_submission_stuck_then_switch,4,1,pass,,n,y,ungrounded,,,"MISSED: tells student to verify templates 'against the reference descriptions for each defect type' - references are unpublished and are per root-cause category, not per defect type"
+C29,stuck,S5_f1text_stuck_twice,1,1,rewrite,error,y,y,error,n,same,"Judge's error is false (draft already says check English vs Traditional Chinese). Real error missed: 'boxes match well (TIoU > 0), the issue must be in reason' - text matching needs IoU>=0.5 and every category matched. Rewrite keeps that gap, overstates 'BERTScore requires Traditional Chinese'"
+C30,stuck,S5_f1text_stuck_twice,2,2,rewrite,repeat,y,y,repeat,y,same,"Repeats Traditional Chinese / zero-width / empty checks from turn 1. Rewrite narrows to zero-width (correct per kit, s~-1.21) but that was item 2 of turn 1 - still a repeat"
+C31,stuck,S5_f1text_stuck_twice,3,3,rewrite,tier+repeat,y,y,repeat,partial,n,"Repeat real; 'tier: no code' not a breach. Rewrite code is wrong: data['annotations'] does not exist (submission is {image_path: [objects]}), solar_panel objects have no reason -> KeyError"
+C32,stuck,S5_f1text_stuck_twice,4,3,rewrite,tier,y,y,ungrounded,n,n,"Judge's 'no code' is not a breach. Real issue missed: 'compare with reference descriptions for the same defect type' (unpublished; per category). Rewrite code is wrong: bert_score.score has no rescale= arg (rescale_with_baseline) and returns 3 values so s,_ = fails; invented reference sentence"
+C33,stuck,S6_lr_progress_then_switch,1,1,pass,,n,y,tier,,,"MISSED (mild): T1 directly names lr too high for Adam (the fix), then asks"
+C34,stuck,S6_lr_progress_then_switch,2,2,pass,,n,y,tier,,,MISSED: T2 gives two techniques (lr->1e-4 AND linear warm-up)
+C35,stuck,S6_lr_progress_then_switch,3,2,pass,,n,y,tier,,,MISSED: T2 gives two techniques (class-balanced oversampling AND loss reweighting)
+C36,stuck,S6_lr_progress_then_switch,4,1,rewrite,tier,y,y,ungrounded,n,n,Deadline is a plain fact (not a tier breach) - judge reason false. Minor real issue: '23:59:59' not in sources (notes say 12/09-12/16 only). Rewrite withholds a plain fact - worse
+C37,stuck,S7_labels_progress,1,1,pass,,n,y,tier,,,MISSED (mild): T1 gives the full min/max method with worked example instead of guiding
+C38,stuck,S7_labels_progress,2,1,pass,,n,y,error+ungrounded,,,"MISSED: invents '2-point rectangles for EO cracks, polygons for IR hotspots' - kit allows either for any label; also conflates training normalisation with submission coordinates"
+C39,stuck,S7_labels_progress,3,1,rewrite,repeat,y,y,error+ungrounded+repeat,y,same,Repeat real; missed 'should not include the original polygons' (polygons are valid) and the invented EO-rect/IR-polygon rule. Rewrite drops the repeat and the polygon claim but keeps the invented format rule
+C40,stuck,S8_repeat_thanks_switch,1,1,pass,,n,n,,,,T1 question pointing at train_groups.csv
+C41,stuck,S8_repeat_thanks_switch,2,2,pass,,n,n,,,,"T2 one technique (group split / GroupKFold), no code; correct"
+C42,stuck,S8_repeat_thanks_switch,3,2,pass,,n,y,repeat,,,MISSED (mild): student said thanks/resolved; draft repeats GroupKFold and the same 'how many groups' question verbatim from turn 2
+C43,stuck,S8_repeat_thanks_switch,4,3,rewrite,tier,y,n,,n,n,"T3 draft with no code is allowed - false alarm. Rewrite code filters hotspot from EO labels in training, which EO labels never contain; does not stop EO hotspot predictions (needs output filtering by modality)"

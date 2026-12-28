@@ -1,0 +1,49 @@
+{
+ "seed": null,
+ "benchmark": {
+  "Q1": {
+   "A": "after",
+   "B": "before"
+  },
+  "Q2": {
+   "A": "before",
+   "B": "after"
+  },
+  "Q3": {
+   "A": "after",
+   "B": "before"
+  },
+  "Q4": {
+   "A": "before",
+   "B": "after"
+  },
+  "Q5": {
+   "A": "after",
+   "B": "before"
+  },
+  "Q6": {
+   "A": "after",
+   "B": "before"
+  },
+  "Q7": {
+   "A": "after",
+   "B": "before"
+  },
+  "Q8": {
+   "A": "before",
+   "B": "after"
+  },
+  "Q9": {
+   "A": "before",
+   "B": "after"
+  },
+  "Q10": {
+   "A": "after",
+   "B": "before"
+  }
+ },
+ "debug": {
+  "X": "after",
+  "Y": "before"
+ }
+}
