@@ -401,6 +401,17 @@ def test_local_retrieval_cosine_cutoff(local, monkeypatch):
     assert len(ids) == 4 and 1 in ids
 
 
+def test_local_retrieval_keeps_the_top_dense_hits_of_another_language(local, monkeypatch):
+    # issue #1: a zh-TW question; BM25 finds only zh-TW kit chunks (5-8), which bge-m3 also ranks fairly
+    # high, while the English timeline (1-3) is bge-m3's top 3. A summed RRF put 5-8 first and dropped 1-3.
+    monkeypatch.setattr(settings, "rag_min_cosine_no_rerank", 0.45)
+    monkeypatch.setattr(settings, "rag_top_k", 6)
+    cos = {1: 0.62, 2: 0.62, 3: 0.61, 5: 0.60, 6: 0.57, 7: 0.55, 8: 0.53}
+    ids = [s["chunk_id"] for s in _local_retrieve(monkeypatch, [5, 6, 7, 8], cos)["sources"]]
+    assert ids[0] == 1 and {1, 2, 3} <= set(ids)
+    assert retrieve_mod._interleave([1, 2, 3], [5, 1, 6]) == [1, 5, 2, 3, 6]
+
+
 def test_local_retrieval_without_cosines_is_not_cut(local, monkeypatch):
     monkeypatch.setattr(settings, "rag_top_k", 6)
     out = _local_retrieve(monkeypatch, [1, 2, 3, 4, 5, 6, 7], {})  # embedding failed: BM25 alone

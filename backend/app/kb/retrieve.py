@@ -6,6 +6,7 @@ on BM25 alone and says so in `degraded`.
 """
 
 import re
+from itertools import zip_longest
 
 import numpy as np
 from sqlalchemy import text as sql
@@ -71,6 +72,16 @@ def _dedup(ids: list[int], by_id: dict[int, KbChunk], limit: int, threshold: flo
     return kept
 
 
+def _interleave(*rankings: list[int]) -> list[int]:
+    """Take the 1st of each ranking, then the 2nd of each, ... (no duplicates)."""
+    out: list[int] = []
+    for group in zip_longest(*rankings):
+        for cid in group:
+            if cid is not None and cid not in out:
+                out.append(cid)
+    return out
+
+
 async def retrieve(db: Session, query: str, top_k: int | None = None) -> dict:
     """Returns {"sources": [{chunk_id, title, category, section, page, text, score}], "degraded": str|None}."""
     top_k = top_k or settings.rag_top_k
@@ -104,7 +115,12 @@ async def retrieve(db: Session, query: str, top_k: int | None = None) -> dict:
         # question vs Chinese/English passages, and one surviving chunk can hide the right one
         shortlist = relevant if len(relevant) >= settings.rag_min_sources else shortlist[: settings.rag_min_sources]
     except _NoRerank:
-        # local mode: the RRF order (BM25 + bge-m3) is the final order, cut by the bge-m3 cosine
+        # local mode: no reranker to undo the RRF sum, which favours chunks that both branches find.
+        # A zh-TW question then gets only zh-TW kit chunks: BM25 matches Chinese text only, and the
+        # English timeline that bge-m3 ranks 1st is pushed out (issue #1). Interleave the two
+        # rankings instead, so the best hits of each branch always get a place.
+        shortlist = _interleave(vec, bm25)[: settings.rag_rerank_candidates]
+        # the final order is then cut by the bge-m3 cosine
         # (without it every query got rag_top_k sources). BM25-only hits (no cosine) and low-cosine
         # chunks only fill up to rag_min_sources. No cosines at all (embedding failed): no cut.
         if cosines:
