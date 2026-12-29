@@ -6,16 +6,17 @@
 <body><div class="bg"></div><div class="grid"></div>
 <div class="stage">
 
-  <div class="kicker">Runs end to end</div>
-  <div class="title">Two setups, three <span class="g">languages</span></div>
+  <div class="kicker">Testing · Ai-Zhen</div>
+  <div class="title">Three setups, three <span class="g">languages</span></div>
   <table class="t" style="left:120px;top:270px;width:1000px">
     <tr><th>Machine</th><th>Mode</th><th>Result</th></tr>
     <tr><td>Quan: Windows, RTX 3080 20 GB</td><td>Ollama</td><td class="up">runs end to end, 155 tests (Win + Linux)</td></tr>
     <tr><td>Nguyen Truong Phuc: Kaggle 2×T4 (3 accounts)</td><td>Kaggle</td><td class="up">43 + 43 eval turns, 0 errors</td></tr>
+    <tr><td>Ai-Zhen: Linux, RTX 5080 16 GB</td><td>Ollama</td><td class="up">60 cases, 3 languages; zh-TW by hand 20/20</td></tr>
   </table>
   <div class="card data" style="left:1170px;top:270px;width:630px;height:390px">
-    <h3>Three languages (demo C5)</h3>
-    <ul><li><b>EN</b> (default), <b>VI</b>, <b>繁中</b>: UI and answers</li><li>The reply follows the chosen language</li><li>繁中 answer: Traditional characters only (計 not 计)</li><li>Judge: pass on both answers</li></ul>
+    <h3>60 test cases (20 per language)</h3>
+    <ul><li>Reply in the right language: <b>60/60</b>, no Simplified characters</li><li>Replies that leak code: <b>0</b></li><li>Tiers 1 → 2 → 3 correct in all three languages</li><li>Bug found: zh-TW report deadline (issue #1). Cause: retrieval. Fixed, re-tested: <b>pass</b></li></ul>
   </div>
   <div class="card model" style="left:120px;top:700px;width:1000px;height:220px">
     <h3>Idea: plan the hints each turn</h3>

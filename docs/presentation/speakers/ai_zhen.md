@@ -66,11 +66,11 @@ In Stage 1, each of us built an AI TA. We had to pick one as our base. We picked
 
 ### S19 · 40 s
 
-- **On screen:** Slide 17 Where it runs, and in which languages (`17_testing.png`)
+- **On screen:** Slide 17 Testing on three setups and three languages (`17_testing.png`)
 - **Comes after:** Nguyen Truong Phuc (S18)
 - **Delivery:** Replace the two [brackets] with your real setup and result. Stress **two things**.
 
-Thank you, Phuc. The system runs in two ways, and both ran end to end. Quan ran it on one PC with an RTX 3080 and Ollama. Phuc ran it on Kaggle, with 86 evaluation turns and no errors. It also works in three languages: English, Vietnamese and Traditional Chinese. My idea was to plan the hints each turn. Phuc's planner already does this, with a turn plan.
+Thank you, Phuc. My part was testing. The system ran end to end on three setups: Quan's RTX 3080, Phuc's Kaggle servers, and my Linux PC with an RTX 5080. I tested 60 cases in English, Vietnamese and Traditional Chinese. Every reply was in the right language, and no reply leaked code. I found one bug: a Chinese question about the report deadline got the wrong dates. The cause was retrieval. After the fix, all 20 Chinese cases pass.
 
 ### S20 · 20 s
 

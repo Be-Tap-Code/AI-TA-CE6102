@@ -27,7 +27,7 @@ Scene order for recording and editing. Each member's own lines are in their file
 | 16 | S16 | Nguyen Truong Phuc | 25 s | 8:15 | Slide 14 Judge audit (`14_judge_audit.png`) |
 | 17 | S17 | Nguyen Truong Phuc | 25 s | 8:40 | Slide 15 The Q1 case (`15_q1_case.png`) |
 | 18 | S18 | Nguyen Truong Phuc | 30 s | 9:05 | Slide 16 The fix (`16_fix.png`) |
-| 19 | S19 | 艾真 | 40 s | 9:35 | Slide 17 Where it runs, and in which languages (`17_testing.png`) |
+| 19 | S19 | 艾真 | 40 s | 9:35 | Slide 17 Testing on three setups and three languages (`17_testing.png`) |
 | 20 | S20 | 艾真 | 20 s | 10:15 | Demo clip **C4** (fact question, English) |
 | 21 | S21 | 艾真 | 30 s | 10:35 | Demo clip **C5** (Vietnamese, then Traditional Chinese) |
 | 22 | S22 | 又瑄 | 25 s | 11:05 | Demo clip **C3** (blocked-draft viewer and Verify log) |

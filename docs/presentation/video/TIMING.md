@@ -1,6 +1,6 @@
 # Final presentation video: timing
 
-Silent video (no audio track) for the team to add their own voices. Total **15:00.0** (900.0 s), 26 scenes, 202 subtitle cues.
+Silent video (no audio track) for the team to add their own voices. Total **15:00.0** (900.0 s), 26 scenes, 204 subtitle cues.
 
 - `build/final_presentation_silent.mp4`: no subtitles. Put the voice tracks on this one.
 - `build/final_presentation_subtitled.mp4`: the same video with the script burned in as subtitles (`[Speaker] line`).
@@ -28,7 +28,7 @@ Each scene starts at **Start**. Speak during the scene's script duration; the la
 | 16 | S16 | Nguyen Truong Phuc | 8:34.0 | 9:00.0 | 25 s | Slide 14 Judge audit (14_judge_audit.png) |
 | 17 | S17 | Nguyen Truong Phuc | 9:00.0 | 9:26.0 | 25 s | Slide 15 The Q1 case (15_q1_case.png) |
 | 18 | S18 | Nguyen Truong Phuc | 9:26.0 | 9:57.0 | 30 s | Slide 16 The fix (16_fix.png) |
-| 19 | S19 | 艾真 (Ai-Zhen) | 9:57.0 | 10:38.0 | 40 s | Slide 17 Where it runs, and in which languages (17_testing.png) |
+| 19 | S19 | 艾真 (Ai-Zhen) | 9:57.0 | 10:38.0 | 40 s | Slide 17 Testing on three setups and three languages (17_testing.png) |
 | 20 | S20 | 艾真 (Ai-Zhen) | 10:38.0 | 10:59.0 | 20 s | Demo clip C4 (fact question, English) |
 | 21 | S21 | 艾真 (Ai-Zhen) | 10:59.0 | 11:30.0 | 30 s | Demo clip C5 (Vietnamese, then Traditional Chinese) |
 | 22 | S22 | 又瑄 (You-Xuan) | 11:30.0 | 11:56.0 | 25 s | Demo clip C3 (blocked-draft viewer and Verify log) |
