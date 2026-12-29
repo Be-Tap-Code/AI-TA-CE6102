@@ -24,13 +24,13 @@ Why this base:
 | The judge blocks facts at tier 1 and thinks tier 3 requires code. Its rewrites made 7 of 16 replies worse. Q1 fell from 17 to 7 (`docs/final/evaluation.md`) | Fact turns are exempt from the tier rules. The rewriter keeps the facts and adds no new citations (done, 179 tests). Re-run: benchmark 155 to 164, Q1 back to 17 |
 | Tier 1 gives little real help: 3.6/5 (`GRADES.md`) | The tier goes up on its own when the student stays stuck |
 
-## 3. Extras
+## 3. Features and their value
 
-- **Ollama local mode:** `qwen3:8b` + `bge-m3`, no Kaggle needed.
-- **Info bar** under each answer: tier and why, checks, judge verdict, time, sources.
-- **Blocked-draft log:** every hidden draft and why (`backend/scripts/show_blocked.py`).
-- **English by default**; VI and zh-TW stay.
-- **Before/after evaluation** (`eval/final/`, results in `docs/final/evaluation.md`): old vs new TA on the same inputs, extras off and on.
+- **Automatic tiers + turn plan:** a stuck student gets more help without asking, and each hint builds on their idea. Decision accuracy 0.45 to 0.95.
+- **Judge + rewriter:** catches full solutions that line counting cannot see. A blocked reply becomes a hint, not a refusal.
+- **Ollama local mode:** `qwen3:8b` + `bge-m3` on one PC, so anyone can run the demo and the evaluation.
+- **Info bar + blocked-draft log:** the student and the teacher can see every decision (tier, checks, judge, sources).
+- **Before/after evaluation:** `eval/final/`, results in `docs/final/evaluation.md`.
 
 ## 4. Roles
 

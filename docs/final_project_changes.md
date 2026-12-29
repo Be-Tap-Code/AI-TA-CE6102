@@ -61,7 +61,23 @@ The final presentation is in English, so the UI and the answers now start in Eng
 - Backend: new threads and turns default to `en` (`models.py`, `routers/chat.py`, `pipeline.py`).
 - Eval: `eval/scenarios/code_debug.py` defaults to `--lang en`.
 
+## 6. Fixes after the code review (Nguyen Truong Phuc)
+- **Judge outage:** the output check forces a rewrite only when the judge answered. The forced verdict is logged (`pipeline.py`).
+- **More hints:** keeps the "one step only" rule on later tiers. The decline is said again only for a new typed request (`pipeline.py`, `prompts.py`).
+- **Local mode:** a bge-m3 cosine cutoff without the reranker, `num_ctx` 12288 (measured prompts reach about 11.3k tokens), its own database `data/aita_local.db`, and the same thinking temperature as Kaggle (`retrieve.py`, `config.py`, `llm.py`).
+- **Before/after switches:** `AITA_AUTO_TIER_ENABLED` and `AITA_TURN_PLAN_ENABLED` (default on) turn the ADVANCED tiers off for the evaluation (`tiers.py`, `pipeline.py`).
+
+## 7. Evaluation and the judge fix (Nguyen Truong Phuc)
+- **Evaluation harness:** `eval/final/` runs the same inputs with the ADVANCED features off and on, and grades them blind. Results: `docs/final/evaluation.md`.
+- **Judge fix:** the first run showed that the judge blocked fact answers at tier 1 and thought tier 3 must have code (Q1 fell from 17 to 7). Fact turns are now exempt from the tier rules, the judge gets precise T1/T2/T3 rules, and the rewriter keeps the facts and adds no new citations (`critic.py`, `pipeline.py`). Re-run: benchmark 155 to 164, Q1 back to 17.
+
+## 8. Cross-language retrieval in local mode (issue #1)
+- **Problem:** in Ollama mode a zh-TW question about the report deadline got the leaderboard dates. BM25 matches only same-language text, so it found only zh-TW evaluation-kit chunks; the summed RRF, with no reranker, pushed out the English timeline that bge-m3 ranked 1st.
+- **Fix:** without the reranker, the bge-m3 and BM25 rankings are interleaved instead of summed (`retrieve.py`). The report-date chunks are now at ranks 1, 3, 5 for the zh-TW question (before: none). Kaggle mode is unchanged.
+
+## Tests
+- 180 tests pass after sections 6 to 8.
+
 ## Not done yet
-- A per-turn hint plan (艾真's idea) was not added as a separate feature. The base planner already re-plans every turn: it builds a TURN PLAN with `student_idea`, `tried`, `next_step` and `avoid`.
-- The before/after evaluation on the Stage 2 questions (old TA vs this one) is still to do. It must run with the real model.
-- Roles are still to be filled in by the team.
+- A judge from another model family (the same-model judge still misses about half of the real problems).
+- Cross-language retrieval with an English search query from the planner, so every language finds the English sources even without the reranker.
