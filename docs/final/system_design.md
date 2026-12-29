@@ -126,11 +126,11 @@ Main fields:
 
 ## 8. Roles
 
-| Member | Part of the system | Source |
+| Member | Area | Contributions |
 |---|---|---|
-| Nguyen Truong Phuc | Base AI TA: UI, backend, RAG, planner, automatic tiers, critic/rewriter, code checks, hash-chained log, 3 languages, Kaggle serving, tests | git history up to `d65ee69` |
-| Quan (Tran Minh Quan) | Ollama local mode, info bar, blocked-draft log, fixes from the real run, English default | git history after `d65ee69`, PROGRESS.md |
-| 鄭又瑄 | README + system notes, UI polish, video editing. Idea for the info bar and the blocked-draft log | proposal.md |
-| 吳艾真 | Team lead, eeClass submission, fact and language demos. Idea: plan the hints each turn | proposal.md |
-| Nguyen Truong Phuc | Kaggle evaluation (`eval/final/`), judge tier-rule fix | evaluation.md |
-| Everyone | Presents their own part in the English demo video | proposal.md |
+| 阮長福 Nguyen Truong Phuc (115522605) | Core architecture & advanced tutoring | Base AI TA (backend, React UI, RAG, 3 languages); planner + automatic tiers; judge + rewriter; design document; Kaggle blind evaluation and the judge fix; presents the system design |
+| 陳明君 Tran Minh Quan (115522607) | Local deployment & evaluation | Local Ollama mode; info bar and blocked-draft log; real-GPU testing and fixes; old-vs-new evaluation; proposal; presents the evaluation |
+| 鄭又瑄 (115527003) | Transparency design & documentation | Design of the info bar and blocked log; README and system notes; UI polish; video editing; presents the transparency features |
+| 吳艾真 (115527004) | Hint coherence, testing & delivery | Idea of coherent hint planning; testing on other PCs and languages + test report; video script coordination; team lead and submission; presents the live demo |
+
+Each member presents their own area in the English demo video. The git history shows who wrote each commit (the base AI TA is the history up to `d65ee69`).

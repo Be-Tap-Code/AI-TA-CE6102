@@ -82,4 +82,4 @@ eval/      answer-quality evaluation suite
 scripts/   helper scripts (Kaggle launch, ...)
 ```
 
-Status: Final Project in progress. The advanced tiers and the judge/rewriter run end to end on one PC with Ollama (see [PROGRESS.md](PROGRESS.md)).
+Status: Final Project done. The extended AI TA runs end to end in two setups: one PC with Ollama (RTX 3080) and Kaggle (see [PROGRESS.md](PROGRESS.md)).
